@@ -8,9 +8,11 @@ Turnstile check, and the faucet sends a fixed amount of ERG in one transaction.
 
 - **One claim per address and per IP** within the cooldown (`DROP_COOLDOWN_HOURS`, 24 by default). IPv6 counts per
   `/64`, since one home or phone gets a whole /64 to rotate in.
-- **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day). Once it is spent, the page says "come back tomorrow".
+- **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day) that opens hour by hour: 1/24 more each UTC hour, unused
+  hours carry on. A farm cannot empty the day in its first minutes; once the day is spent, "come back tomorrow".
 - **Wallet addresses only** (P2PK). Contract addresses and the faucet's own address are refused.
-- **Cloudflare Turnstile** on every claim, checked on the server (`siteverify`). Each token is valid once.
+- **Cloudflare Turnstile** on every claim, checked on the server (`siteverify`): each token is valid once, and must
+  be solved on this site (hostname of `app.baseURL`) for the `claim` action.
 - **Rate limit per IP** on the API (`THROTTLE_CLAIM_PER_MIN`, 5 by default).
 - The check, the send and the record run under one file lock, so two requests can neither both pass the cooldown nor
   spend the same wallet box. A failed send records nothing: the visitor can simply try again.

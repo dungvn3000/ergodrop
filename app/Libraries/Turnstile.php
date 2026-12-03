@@ -35,5 +35,17 @@ final class Turnstile
             log_message('info', 'ergodrop turnstile rejected: {codes}', ['codes' => implode(',', $body['error-codes'] ?? [])]);
             throw new BadRequest('The human check failed or expired, please try again');
         }
+        // a token solved on another site that embeds our site key, or for another form: refused (the test secret
+        // answers hostname example.com and no action, so it is not checked with it)
+        if ($secret !== self::TEST_SECRET && (($body['hostname'] ?? '') !== self::hostname() || ($body['action'] ?? '') !== 'claim')) {
+            log_message('warning', 'ergodrop turnstile token for {host} / {action}', ['host' => $body['hostname'] ?? '?', 'action' => $body['action'] ?? '?']);
+            throw new BadRequest('The human check failed or expired, please try again');
+        }
+    }
+
+    /** The site's host, from app.baseURL. */
+    public static function hostname(): string
+    {
+        return (string) parse_url(config('App')->baseURL, PHP_URL_HOST);
     }
 }

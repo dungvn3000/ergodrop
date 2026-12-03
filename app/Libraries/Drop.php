@@ -57,8 +57,12 @@ final class Drop
             if ($wait = $this->waitFor($address, $ip, $now)) {
                 throw new PublicError('Already claimed: come back in ' . self::duration($wait));
             }
-            if ($this->givenToday($now) + $this->amount > $this->dailyLimit) {
+            $given = $this->givenToday($now) + $this->amount;
+            if ($given > $this->dailyLimit) {
                 throw new PublicError("Today's drops are all gone: come back after 00:00 UTC");
+            }
+            if ($given > $this->budgetSoFar($now)) {
+                throw new PublicError(sprintf("This hour's drops are gone: more at %s UTC", gmdate('H:00', intdiv($now, 3600) * 3600 + 3600)));
             }
             try {
                 $tx = ($this->send)($address, $this->amount);
@@ -82,6 +86,16 @@ final class Drop
         $q->execute([$address, self::ipKey($ip), $now - $this->cooldown]);
         $last = $q->fetchColumn();
         return $last ? (int) $last + $this->cooldown - $now : 0;
+    }
+
+    /**
+     * The day's budget opens hour by hour (1/24 more each UTC hour, what is left over carries on), so a farm cannot
+     * empty it in the first minutes of the day. Always at least one claim.
+     */
+    public function budgetSoFar(?int $now = null): int
+    {
+        $hour = intdiv(($now ?? time()) % 86400, 3600);
+        return max($this->amount, intdiv($this->dailyLimit * ($hour + 1), 24));
     }
 
     /** nanoERG paid since 00:00 UTC. */
