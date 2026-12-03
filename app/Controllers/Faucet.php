@@ -18,6 +18,11 @@ class Faucet extends BaseController
         return view('faucet', ['siteKey' => Turnstile::siteKey(), 'network' => Drop::network()]);
     }
 
+    public function about(): string
+    {
+        return view('about', ['address' => Drop::address(), 'network' => Drop::network()]);
+    }
+
     public function state(): ResponseInterface
     {
         return $this->api(fn () => cache()->remember('ergodrop_state', 15, function () {

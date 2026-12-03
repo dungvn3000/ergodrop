@@ -46,6 +46,7 @@ $fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
             <span class="sr-only"> — free ERG faucet</span>
         </h1>
         <div class="flex flex-wrap items-center gap-3">
+            <a class="pixel-btn btn btn-sm bg-base-100" href="<?= site_url('about') ?>"><?= icon('info-circle', 'w-4 h-4') ?> ABOUT</a>
             <button class="pixel-btn btn btn-sm btn-square bg-base-100" @click="toggleMute()" :aria-label="muted ? 'Sound on' : 'Sound off'" :title="muted ? 'Sound on' : 'Sound off'"><span x-show="!muted"><?= icon('volume') ?></span><span x-show="muted"><?= icon('volume-off') ?></span></button>
             <span class="font-pixel text-[0.6rem] px-2 py-1 border-2 border-base-content uppercase"><?= esc($network) ?></span>
         </div>
