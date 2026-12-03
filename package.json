@@ -1,0 +1,25 @@
+{
+  "name": "ergodrop-assets",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Builds the self-hosted front-end assets of ErgoDrop into public/ (CSS, vendor JS, fonts). The built files are committed: the server needs only PHP.",
+  "scripts": {
+    "build": "npm run build:css && npm run build:js && npm run build:fonts",
+    "build:css": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify",
+    "build:js": "esbuild resources/js/alpine.js --bundle --format=esm --minify --outdir=public/js/vendor",
+    "build:fonts": "node resources/copy-fonts.mjs",
+    "check:assets": "npm run build && git diff --exit-code -- public/css public/js/vendor public/fonts"
+  },
+  "devDependencies": {
+    "@fontsource/press-start-2p": "5.3.0",
+    "@fontsource/vt323": "5.3.0",
+    "@tailwindcss/cli": "4.3.5",
+    "daisyui": "5.8.3",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5"
+  },
+  "dependencies": {
+    "alpinejs": "3.14.9"
+  }
+}

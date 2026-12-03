@@ -1,0 +1,92 @@
+#--------------------------------------------------------------------
+# Example Environment Configuration file
+#
+# This file can be used as a starting point for your own
+# custom .env files, and contains most of the possible settings
+# available in a default install.
+#
+# By default, all of the settings are commented out. If you want
+# to override the setting, you must un-comment it by removing the '#'
+# at the beginning of the line.
+#--------------------------------------------------------------------
+
+#--------------------------------------------------------------------
+# ENVIRONMENT
+#--------------------------------------------------------------------
+
+# CI_ENVIRONMENT = production
+
+#--------------------------------------------------------------------
+# APP
+#--------------------------------------------------------------------
+
+# app.baseURL = ''
+# If you have trouble with `.`, you could also use `_`.
+# app_baseURL = ''
+# app.forceGlobalSecureRequests = false
+# app.CSPEnabled = false
+
+#--------------------------------------------------------------------
+# DATABASE
+#--------------------------------------------------------------------
+
+# database.default.hostname = localhost
+# database.default.database = ci4
+# database.default.username = root
+# database.default.password = root
+# database.default.DBDriver = MySQLi
+# database.default.DBPrefix =
+# database.default.port = 3306
+
+# If you use MySQLi as tests, first update the values of Config\Database::$tests.
+# database.tests.hostname = localhost
+# database.tests.database = ci4_test
+# database.tests.username = root
+# database.tests.password = root
+# database.tests.DBDriver = MySQLi
+# database.tests.DBPrefix =
+# database.tests.charset = utf8mb4
+# database.tests.DBCollat = utf8mb4_general_ci
+# database.tests.port = 3306
+
+#--------------------------------------------------------------------
+# ENCRYPTION
+#--------------------------------------------------------------------
+
+# encryption.key =
+
+#--------------------------------------------------------------------
+# SESSION
+#--------------------------------------------------------------------
+
+# session.driver = 'CodeIgniter\Session\Handlers\FileHandler'
+# session.savePath = null
+
+#--------------------------------------------------------------------
+# LOGGER
+#--------------------------------------------------------------------
+
+# logger.threshold = 4
+
+#--------------------------------------------------------------------
+# ERGODROP (copy this file to .env and fill in)
+#--------------------------------------------------------------------
+
+# DROP_MNEMONIC = '<12-24 words of the drop wallet>'   # the faucet pays from its first address: php spark ergodrop:info
+# ERGO_NETWORK = mainnet                              # or testnet
+# ERGO_NODE_URL = https://node1.example,https://node2.example   # comma-separated: failover
+# DROP_AMOUNT = 0.01                                  # ERG per claim
+# DROP_COOLDOWN_HOURS = 24                            # one claim per address and per IP (IPv6: per /64) in this window
+# DROP_DAILY_LIMIT = 1                                # ERG given per UTC day, at most
+# DROP_DB = /path/drops.sqlite                        # default writable/drops.sqlite
+# TURNSTILE_SITE_KEY = 0x...                          # Cloudflare Turnstile (dash.cloudflare.com > Turnstile)
+# TURNSTILE_SECRET = 0x...                            # outside production both default to Cloudflare's always-pass test keys
+# THROTTLE_CLAIM_PER_MIN = 5
+
+#--------------------------------------------------------------------
+# HTTPS (forced automatically when CI_ENVIRONMENT = production; set explicitly only to override)
+#--------------------------------------------------------------------
+
+# app.forceGlobalSecureRequests = true   # redirect HTTP to HTTPS, send HSTS
+# cookie.secure = true                   # session/CSRF cookies over HTTPS only
+# Behind a reverse proxy / CDN that terminates TLS: list it in Config\App::$proxyIPs, or the redirect loops

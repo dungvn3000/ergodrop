@@ -1,0 +1,240 @@
+<?php
+/**
+ * @var string $siteKey Cloudflare Turnstile site key
+ * @var string $network mainnet | testnet
+ */
+// pixel parachute, one char per pixel: K outline, R red panel, W cream panel
+$canopy = [
+    '.....KKKKKK.....',
+    '...KKRWWWWRKK...',
+    '..KRRRWWWWRRRK..',
+    '.KRRRRWWWWRRRRK.',
+    'KRRRRRWWWWRRRRRK',
+    'KKK.KKK..KKK.KKK',
+];
+$fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
+?>
+<!doctype html>
+<html lang="en" data-theme="retro">
+<head>
+    <?= view('_head', [
+        'title'       => 'ErgoDrop — Free ERG faucet',
+        'description' => 'Claim a little free ERG on the Ergo blockchain: paste your wallet address, pass a quick human check, and the faucet sends it in one transaction.',
+        'path'        => '',
+        'jsonld'      => [
+            '@type'               => 'WebApplication',
+            'name'                => 'ErgoDrop',
+            'url'                 => site_url(),
+            'description'         => 'Free ERG faucet for the Ergo blockchain.',
+            'applicationCategory' => 'FinanceApplication',
+            'operatingSystem'     => 'Web browser',
+        ],
+    ]) ?>
+    <script type="importmap" {csp-script-nonce}>
+    { "imports": { "alpinejs": "<?= asset('js/vendor/alpine.js') ?>" } }
+    </script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer {csp-script-nonce}></script>
+</head>
+<body class="min-h-screen bg-base-200">
+<noscript>
+    <div class="max-w-3xl mx-auto p-4"><div class="pixel-box bg-base-100 p-5 text-xl">ErgoDrop is a free ERG faucet. It needs JavaScript.</div></div>
+</noscript>
+<main x-data="faucet" x-cloak class="max-w-3xl mx-auto p-4 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-2">
+        <h1 class="font-pixel text-lg sm:text-2xl flex items-center gap-3 tracking-tight">
+            <img src="<?= base_url('img/coin-head.png') ?>" alt="" class="w-8 h-8"> ERGODROP
+            <span class="sr-only"> — free ERG faucet</span>
+        </h1>
+        <div class="flex flex-wrap items-center gap-3">
+            <button class="pixel-btn btn btn-sm btn-square bg-base-100" @click="toggleMute()" :aria-label="muted ? 'Sound on' : 'Sound off'" :title="muted ? 'Sound on' : 'Sound off'"><span x-show="!muted"><?= icon('volume') ?></span><span x-show="muted"><?= icon('volume-off') ?></span></button>
+            <span class="font-pixel text-[0.6rem] px-2 py-1 border-2 border-base-content uppercase"><?= esc($network) ?></span>
+        </div>
+    </header>
+
+    <div role="alert" class="pixel-box alert alert-error bg-red-700 text-white text-lg" x-show="error">
+        <span class="flex items-center gap-2"><?= icon('alert-triangle', 'w-6 h-6') ?><span x-text="error"></span></span>
+        <button class="btn btn-sm btn-ghost rounded-none text-white" @click="error = ''" aria-label="Close"><?= icon('x') ?></button>
+    </div>
+
+    <!-- the drop -->
+    <section class="pixel-box bg-base-100 p-5 flex flex-col items-center text-center gap-5">
+        <div class="drop" :class="{ landing }" aria-hidden="true">
+            <svg viewBox="0 0 16 14" class="w-32 h-28" shape-rendering="crispEdges">
+                <?php foreach ($canopy as $y => $row): foreach (str_split($row) as $x => $c): if ($c === '.') continue; ?>
+                <rect x="<?= $x ?>" y="<?= $y ?>" width="1" height="1" fill="<?= $fill[$c] ?>"/>
+                <?php endforeach; endforeach ?>
+                <path d="M0.5 6 L7 13.5 M15.5 6 L9 13.5 M8 6 V13.5" stroke="currentColor" stroke-width="0.35" fill="none"/>
+            </svg>
+            <img src="<?= base_url('img/coin-head.png') ?>" alt="" class="w-16 h-16 -mt-2 mx-auto">
+        </div>
+
+        <div>
+            <p class="font-pixel text-base sm:text-xl">FREE <span x-text="erg(s.amount)"></span> ERG</p>
+            <p class="text-xl mt-2 opacity-80">One drop per wallet every <span x-text="hours(s.cooldown)"></span>. Paste your address, pass the check, claim.</p>
+        </div>
+
+        <form class="w-full max-w-md space-y-3" @submit.prevent="claim()">
+            <label class="block text-left">
+                <span class="font-pixel text-[0.6rem]">YOUR <?= strtoupper(esc($network)) ?> ADDRESS</span>
+                <input class="input w-full rounded-none border-4 border-base-content text-lg mt-1 font-mono" x-model.trim="address" placeholder="<?= $network === 'mainnet' ? '9…' : '3…' ?>" autocomplete="off" spellcheck="false" maxlength="120" required>
+            </label>
+            <button type="button" class="link text-lg inline-flex items-center gap-1" x-show="hasNautilus" @click="fromNautilus()" :disabled="busy"><?= icon('wallet', 'w-4 h-4') ?> use my Nautilus address</button>
+            <div class="flex justify-center min-h-[65px]" id="turnstile"></div>
+            <button class="pixel-btn btn btn-primary btn-lg w-full" :disabled="busy || !address || !token || dryToday">
+                <span x-show="!busy" x-text="dryToday ? 'ALL GONE TODAY' : 'CLAIM'"></span>
+                <span x-show="busy" class="blink">SENDING…</span>
+            </button>
+        </form>
+    </section>
+
+    <!-- numbers -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="pixel-box bg-base-100 p-4">
+            <div class="font-pixel text-[0.6rem] opacity-70">FAUCET HOLDS</div>
+            <div class="text-2xl mt-1"><span x-text="erg(s.balance)"></span> ERG</div>
+        </div>
+        <div class="pixel-box bg-base-100 p-4">
+            <div class="font-pixel text-[0.6rem] opacity-70">LEFT TODAY</div>
+            <div class="text-2xl mt-1"><span x-text="erg(leftToday)"></span> ERG</div>
+            <div class="meter mt-2" role="img" :aria-label="`${pctLeft}% of today's drops left`"><i :style="`width: ${pctLeft}%`"></i></div>
+        </div>
+        <div class="pixel-box bg-base-100 p-4">
+            <div class="font-pixel text-[0.6rem] opacity-70">DROPPED SO FAR</div>
+            <div class="text-2xl mt-1"><span x-text="s.totals ? `${s.totals.count} drop${s.totals.count === 1 ? '' : 's'}` : '…'"></span> · <span x-text="erg(s.totals?.total)"></span> ERG</div>
+        </div>
+    </section>
+
+    <!-- recent drops -->
+    <section class="pixel-box bg-base-100 p-5">
+        <h2 class="font-pixel text-base mb-3">RECENT DROPS</h2>
+        <p class="text-lg opacity-70" x-show="s.recent && !s.recent.length">No drops yet. Be the first!</p>
+        <div class="overflow-x-auto" x-show="s.recent?.length">
+            <table class="table text-lg">
+                <thead><tr class="font-pixel text-[0.6rem]"><th>WHEN</th><th>WALLET</th><th>ERG</th><th>TX</th></tr></thead>
+                <tbody>
+                    <template x-for="d in s.recent" :key="d.tx">
+                        <tr>
+                            <td x-text="ago(d.at)"></td>
+                            <td class="font-mono" x-text="short(d.address)"></td>
+                            <td x-text="erg(d.amount)"></td>
+                            <td><a class="link" target="_blank" rel="noopener" x-effect="$el.href = explorer('transactions', d.tx)" x-text="short(d.tx)"></a></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-lg mt-3 opacity-70">Keep the faucet dripping: send spare ERG to <span class="font-mono break-all" x-text="s.address"></span></p>
+    </section>
+
+    <!-- a successful claim -->
+    <dialog id="result" class="modal" aria-labelledby="result-title">
+        <div class="modal-box pixel-box text-center space-y-3">
+            <span class="text-warning"><?= icon('trophy', 'w-16 h-16') ?></span>
+            <h3 id="result-title" class="font-pixel text-success text-lg">INCOMING!</h3>
+            <p class="text-2xl font-bold" x-text="last && `+${erg(last.amount)} ERG`"></p>
+            <p>On its way to your wallet: it shows up within a block or two (about 2 minutes).</p>
+            <p x-show="last"><a class="link" target="_blank" rel="noopener" x-effect="last && ($el.href = explorer('transactions', last.txId))">View the transaction</a></p>
+            <p class="opacity-70" x-show="last">Next drop for this wallet in <span x-text="last && hours(last.next - Math.floor(Date.now() / 1000))"></span>.</p>
+            <div class="modal-action justify-center"><form method="dialog"><button class="pixel-btn btn">NICE!</button></form></div>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
+    </dialog>
+
+    <?= view('_footer') ?>
+</main>
+
+<script type="module" {csp-script-nonce}>
+import Alpine from "alpinejs";
+import { play, unlock } from "<?= asset('js/sfx.js') ?>";
+
+const CSRF = <?= json_encode(csrf_hash()) ?>;
+const SITE_KEY = <?= json_encode($siteKey) ?>;
+const NETWORK = <?= json_encode($network) ?>;
+const store = {
+    get: (k, d) => { try { return JSON.parse(localStorage.getItem('ergodrop.' + k)) ?? d; } catch { return d; } },
+    set: (k, v) => localStorage.setItem('ergodrop.' + k, JSON.stringify(v)),
+};
+
+Alpine.data('faucet', () => ({
+    s: {}, address: store.get('address', ''), token: '', widget: null, busy: false, error: '', last: null, landing: false,
+    muted: store.get('muted', false), hasNautilus: false,
+
+    async init() {
+        this.refresh();
+        setInterval(() => this.refresh(), 30000);
+        // Nautilus injects ergoConnector a moment after page scripts run; Turnstile's script loads async
+        for (let i = 0; i < 50 && !(window.turnstile && window.ergoConnector); i++) await new Promise((r) => setTimeout(r, 100));
+        this.hasNautilus = !!window.ergoConnector?.nautilus;
+        this.renderTurnstile();
+    },
+    renderTurnstile() {
+        if (!window.turnstile) { this.error = 'The human check did not load: disable blockers for challenges.cloudflare.com and reload.'; return; }
+        this.widget = turnstile.render(document.getElementById('turnstile'), {
+            sitekey: SITE_KEY, theme: 'light', action: 'claim',
+            callback: (t) => { this.token = t; },
+            'expired-callback': () => { this.token = ''; },
+            'error-callback': () => { this.token = ''; },
+        });
+    },
+    async refresh() {
+        try { this.s = await this.api('state'); } catch (e) { this.error = e.message; }
+    },
+
+    get leftToday() { return this.s.dailyLimit == null ? null : Math.max(0, this.s.dailyLimit - this.s.givenToday); },
+    get pctLeft() { return this.s.dailyLimit ? Math.round(100 * this.leftToday / this.s.dailyLimit) : 0; },
+    get dryToday() { return this.s.amount != null && this.leftToday < this.s.amount; },
+
+    async api(path, body) {
+        const r = await fetch('<?= site_url('api') ?>/' + path, {
+            method: body ? 'POST' : 'GET',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+            body: body && JSON.stringify(body),
+        });
+        // 403 only comes from the CSRF filter: the session (and its token) expired, e.g. a tab left open for hours
+        if (r.status === 403) throw Object.assign(new Error('Your session expired: reload the page.'), { status: 403 });
+        const data = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+        if (!r.ok || data.error) throw Object.assign(new Error(data.error || `HTTP ${r.status}`), { status: r.status });
+        return data;
+    },
+
+    async fromNautilus() {
+        this.error = '';
+        try {
+            if (!await ergoConnector.nautilus.connect()) throw new Error('Nautilus refused the connection');
+            this.address = await ergo.get_change_address();
+        } catch (e) { this.error = e?.message || e?.info || 'Nautilus did not answer'; }
+    },
+
+    async claim() {
+        unlock(); // inside the click: browsers only start audio from a user gesture
+        this.busy = true; this.error = '';
+        store.set('address', this.address);
+        try {
+            this.last = await this.api('claim', { address: this.address, token: this.token });
+            this.play('claim');
+            this.landing = false; requestAnimationFrame(() => { this.landing = true; });
+            this.$nextTick(() => document.getElementById('result').showModal());
+            this.refresh();
+        } catch (e) {
+            this.error = e.message;
+            this.play('denied');
+        } finally {
+            this.busy = false;
+            this.token = ''; // a Turnstile token is good for one check: get a fresh one
+            if (this.widget != null) turnstile.reset(this.widget);
+        }
+    },
+
+    play(name) { if (!this.muted) play(name).catch((e) => console.warn('[ergodrop] sound', e)); },
+    toggleMute() { this.muted = !this.muted; store.set('muted', this.muted); if (!this.muted) { unlock(); this.play('claim'); } },
+    erg(n) { return n == null ? '…' : (Number(n) / 1e9).toLocaleString('en', { maximumFractionDigits: 9 }); },
+    hours(sec) { if (sec == null) return '…'; const h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`; },
+    ago(t) { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`; },
+    short(x) { return x ? `${x.slice(0, 6)}…${x.slice(-4)}` : ''; },
+    // ergexplorer.com has no testnet host to link to: testnet uses the official explorer
+    explorer(kind, id) { return NETWORK === 'testnet' ? `https://testnet.ergoplatform.com/en/${kind}/${id}` : `https://ergexplorer.com/${kind}/${id}`; },
+}));
+Alpine.start();
+</script>
+</body>
+</html>

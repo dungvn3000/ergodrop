@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Libraries;
+
+use Closure;
+use Ergo\Wallet;
+use PDO;
+use RuntimeException;
+
+/**
+ * The faucet: one claim of a fixed ERG amount per address and per IP within the cooldown, under a daily budget.
+ * Claims live in SQLite. The check, the send and the insert run under one file lock, so two requests can neither both
+ * pass the check nor spend the same wallet box.
+ */
+final class Drop
+{
+    public const FEE = 1_100_000;
+
+    /** @param Closure(string $to, int $nano): string $send pays and returns the tx id */
+    public function __construct(
+        private readonly PDO $db,
+        public readonly int $amount,       // nanoERG per claim
+        public readonly int $cooldown,     // seconds
+        public readonly int $dailyLimit,   // nanoERG per UTC day
+        private readonly Closure $send,
+        private readonly ?string $lockFile = null,
+    ) {
+        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $db->exec('CREATE TABLE IF NOT EXISTS claims (at INTEGER NOT NULL, address TEXT NOT NULL, ip TEXT NOT NULL, amount INTEGER NOT NULL, tx TEXT NOT NULL)');
+        $db->exec('CREATE INDEX IF NOT EXISTS claims_at ON claims (at)');
+    }
+
+    /** The faucet of .env, paying from the drop wallet. */
+    public static function fromEnv(): self
+    {
+        $file = env('DROP_DB') ?: WRITEPATH . 'drops.sqlite';
+        return new self(
+            new PDO('sqlite:' . $file),
+            (int) Wallet::toNano((string) env('DROP_AMOUNT', '0.01')),
+            (int) round((float) env('DROP_COOLDOWN_HOURS', 24) * 3600),
+            (int) Wallet::toNano((string) env('DROP_DAILY_LIMIT', '1')),
+            fn (string $to, int $nano) => self::wallet()->send($to, (string) $nano, fee: (string) self::FEE)['txId'],
+            $file . '.lock',
+        );
+    }
+
+    /**
+     * Pays $address unless it (or $ip) claimed within the cooldown or today's budget is spent.
+     * Returns ['txId', 'amount' (nanoERG), 'next' (unix time of the next allowed claim)].
+     */
+    public function claim(string $address, string $ip, ?int $now = null): array
+    {
+        $now ??= time();
+        $lock = $this->lockFile ? fopen($this->lockFile, 'c') : null;
+        if ($lock && ! flock($lock, LOCK_EX)) throw new RuntimeException('cannot lock ' . $this->lockFile);
+        try {
+            if ($wait = $this->waitFor($address, $ip, $now)) {
+                throw new PublicError('Already claimed: come back in ' . self::duration($wait));
+            }
+            if ($this->givenToday($now) + $this->amount > $this->dailyLimit) {
+                throw new PublicError("Today's drops are all gone: come back after 00:00 UTC");
+            }
+            try {
+                $tx = ($this->send)($address, $this->amount);
+            } catch (\Ergo\WalletError $e) {
+                if ($e->reason === \Ergo\WalletError::INSUFFICIENT_INPUTS) throw new PublicError('The faucet is empty right now, please come back later');
+                throw $e;
+            }
+            $this->db->prepare('INSERT INTO claims (at, address, ip, amount, tx) VALUES (?, ?, ?, ?, ?)')
+                ->execute([$now, $address, self::ipKey($ip), $this->amount, $tx]);
+            return ['txId' => $tx, 'amount' => $this->amount, 'next' => $now + $this->cooldown];
+        } finally {
+            if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
+        }
+    }
+
+    /** Seconds until $address and $ip may claim again (0 = now). */
+    public function waitFor(string $address, string $ip, ?int $now = null): int
+    {
+        $now ??= time();
+        $q = $this->db->prepare('SELECT MAX(at) FROM claims WHERE (address = ? OR ip = ?) AND at > ?');
+        $q->execute([$address, self::ipKey($ip), $now - $this->cooldown]);
+        $last = $q->fetchColumn();
+        return $last ? (int) $last + $this->cooldown - $now : 0;
+    }
+
+    /** nanoERG paid since 00:00 UTC. */
+    public function givenToday(?int $now = null): int
+    {
+        $q = $this->db->prepare('SELECT COALESCE(SUM(amount), 0) FROM claims WHERE at >= ?');
+        $q->execute([intdiv($now ?? time(), 86400) * 86400]);
+        return (int) $q->fetchColumn();
+    }
+
+    /** The newest claims, public fields only (no IP). */
+    public function recent(int $n = 10): array
+    {
+        $q = $this->db->prepare('SELECT at, address, amount, tx FROM claims ORDER BY at DESC, rowid DESC LIMIT ?');
+        $q->execute([$n]);
+        return array_map(fn ($r) => ['at' => (int) $r['at'], 'address' => $r['address'], 'amount' => (int) $r['amount'], 'tx' => $r['tx']], $q->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** ['count', 'total' nanoERG] of every claim. */
+    public function totals(): array
+    {
+        $r = $this->db->query('SELECT COUNT(*) c, COALESCE(SUM(amount), 0) t FROM claims')->fetch(PDO::FETCH_ASSOC);
+        return ['count' => (int) $r['c'], 'total' => (int) $r['t']];
+    }
+
+    /** The IP a cooldown applies to: IPv4 as is, IPv6 by its /64 (one home or phone gets a whole /64 to rotate in). */
+    public static function ipKey(string $ip): string
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false || strlen($bin) === 4) return $ip;
+        return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
+    }
+
+    public static function duration(int $s): string
+    {
+        $h = intdiv($s, 3600);
+        $m = (int) ceil(($s % 3600) / 60);
+        if ($m === 60) { $h++; $m = 0; }
+        return $h ? "{$h}h {$m}m" : "{$m}m";
+    }
+
+    // ---- the drop wallet and settings from .env
+
+    public static function wallet(): Wallet
+    {
+        static $wallet; // one per process: its node client keeps the connection alive
+        return $wallet ??= new Wallet(
+            env('ERGO_CLI') ?: ROOTPATH . 'vendor/dungvn3000/ergo_php/ergo-wallet.mjs',
+            trim((string) env('DROP_MNEMONIC'), " \"'") ?: throw new RuntimeException('DROP_MNEMONIC is not set'),
+            self::network(),
+            env('NODE_BIN', 'node'),
+            env('ERGO_NODE_URL') ?: null,
+        );
+    }
+
+    /** Drop wallet address (index 0), cached: deriving it spawns the CLI. */
+    public static function address(): string
+    {
+        $key = 'ergodrop_wallet_' . hash('sha256', env('DROP_MNEMONIC') . self::network());
+        return cache()->remember($key, 30 * 86400, fn () => self::wallet()->addresses()[0]['address']);
+    }
+
+    public static function network(): string
+    {
+        return env('ERGO_NETWORK', 'mainnet');
+    }
+}
