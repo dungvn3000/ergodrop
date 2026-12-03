@@ -15,7 +15,10 @@ class Faucet extends BaseController
 {
     public function index(): string
     {
-        return view('faucet', ['siteKey' => Turnstile::siteKey(), 'network' => Drop::network()]);
+        $drop = Drop::fromEnv();
+        // rendered into the HTML too (Alpine takes over): crawlers and link previews see the real numbers, not "…"
+        return view('faucet', ['siteKey' => Turnstile::siteKey(), 'network' => Drop::network(),
+            'amount' => Wallet::fromNano($drop->amount), 'hours' => Drop::duration($drop->cooldown)]);
     }
 
     public function about(): string
@@ -61,7 +64,17 @@ class Faucet extends BaseController
 
     public function robots(): ResponseInterface
     {
-        return $this->response->setContentType('text/plain')->setBody("User-agent: *\nDisallow: /api/\n");
+        return $this->response->setContentType('text/plain')->setBody("User-agent: *\nDisallow: /api/\n\nSitemap: " . site_url('sitemap.xml') . "\n");
+    }
+
+    public function sitemap(): ResponseInterface
+    {
+        $pages = ['' => 'faucet', 'about' => 'about']; // path => view, lastmod = when the view last changed
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach ($pages as $path => $view) {
+            $xml .= '  <url><loc>' . esc(site_url($path)) . '</loc><lastmod>' . date('Y-m-d', filemtime(APPPATH . "Views/$view.php")) . "</lastmod></url>\n";
+        }
+        return $this->response->setContentType('application/xml')->setBody($xml . "</urlset>\n");
     }
 
     private function api(callable $fn): ResponseInterface

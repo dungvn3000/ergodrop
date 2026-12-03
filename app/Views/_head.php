@@ -8,6 +8,7 @@
  * Absolute URLs come from app.baseURL: set it to the real domain in production.
  */
 $url = site_url($path);
+$image = base_url('img/og-banner.jpg'); // 1200x630, the size X and Facebook show as a large card
 $author = ['@type' => 'Person', 'name' => 'dungvn3000', 'url' => 'https://x.com/dungvn3000'];
 ?>
     <meta charset="utf-8">
@@ -21,10 +22,15 @@ $author = ['@type' => 'Person', 'name' => 'dungvn3000', 'url' => 'https://x.com/
     <meta property="og:title" content="<?= esc($title) ?>">
     <meta property="og:description" content="<?= esc($description) ?>">
     <meta property="og:url" content="<?= esc($url) ?>">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="<?= esc($image) ?>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ErgoDrop: free ERG faucet, a pixel-art parachute carrying a gold Ergo coin">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:creator" content="@dungvn3000">
     <meta name="twitter:title" content="<?= esc($title) ?>">
     <meta name="twitter:description" content="<?= esc($description) ?>">
+    <meta name="twitter:image" content="<?= esc($image) ?>">
     <meta name="author" content="dungvn3000">
     <link rel="icon" type="image/png" href="<?= base_url('img/coin-head.png') ?>">
     <link rel="apple-touch-icon" href="<?= base_url('img/coin-head.png') ?>">

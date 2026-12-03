@@ -2,6 +2,8 @@
 /**
  * @var string $siteKey Cloudflare Turnstile site key
  * @var string $network mainnet | testnet
+ * @var string $amount  ERG per claim
+ * @var string $hours   cooldown, e.g. "24h 0m"
  */
 // pixel parachute, one char per pixel: K outline, R red panel, W cream panel
 $canopy = [
@@ -37,7 +39,7 @@ $fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
 </head>
 <body class="min-h-screen bg-base-200">
 <noscript>
-    <div class="max-w-3xl mx-auto p-4"><div class="pixel-box bg-base-100 p-5 text-xl">ErgoDrop is a free ERG faucet. It needs JavaScript.</div></div>
+    <div class="max-w-3xl mx-auto p-4"><div class="pixel-box bg-base-100 p-5 text-xl">ErgoDrop is a free ERG faucet for the Ergo blockchain: <?= esc($amount) ?> ERG per wallet, once a day. It needs JavaScript. <a class="link" href="<?= site_url('about') ?>">About ErgoDrop</a>.</div></div>
 </noscript>
 <main x-data="faucet" x-cloak class="max-w-3xl mx-auto p-4 space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-2">
@@ -70,8 +72,8 @@ $fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
         </div>
 
         <div>
-            <p class="font-pixel text-base sm:text-xl">FREE <span x-text="erg(s.amount)"></span> ERG</p>
-            <p class="text-xl mt-2 opacity-80">One drop per wallet every <span x-text="hours(s.cooldown)"></span>. Paste your address, pass the check, claim.</p>
+            <p class="font-pixel text-base sm:text-xl">FREE <span x-text="s.amount == null ? <?= esc(json_encode($amount), 'attr') ?> : erg(s.amount)"><?= esc($amount) ?></span> ERG</p>
+            <p class="text-xl mt-2 opacity-80">One drop per wallet every <span x-text="s.cooldown == null ? <?= esc(json_encode(preg_replace('/ 0m$/', '', $hours)), 'attr') ?> : hours(s.cooldown)"><?= esc(preg_replace('/ 0m$/', '', $hours)) ?></span>. Paste your address, pass the check, claim.</p>
         </div>
 
         <form class="w-full max-w-md space-y-3" @submit.prevent="claim()">
