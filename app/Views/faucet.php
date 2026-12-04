@@ -5,16 +5,6 @@
  * @var string $amount  ERG per claim
  * @var string $hours   cooldown, e.g. "24h 0m"
  */
-// pixel parachute, one char per pixel: K outline, R red panel, W cream panel
-$canopy = [
-    '.....KKKKKK.....',
-    '...KKRWWWWRKK...',
-    '..KRRRWWWWRRRK..',
-    '.KRRRRWWWWRRRRK.',
-    'KRRRRRWWWWRRRRRK',
-    'KKK.KKK..KKK.KKK',
-];
-$fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
 ?>
 <!doctype html>
 <html lang="en" data-theme="retro">
@@ -62,13 +52,8 @@ $fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
     <!-- the drop -->
     <section class="pixel-box bg-base-100 p-5 flex flex-col items-center text-center gap-5">
         <div class="drop" :class="{ landing }" aria-hidden="true">
-            <svg viewBox="0 0 16 14" class="w-32 h-28" shape-rendering="crispEdges">
-                <?php foreach ($canopy as $y => $row): foreach (str_split($row) as $x => $c): if ($c === '.') continue; ?>
-                <rect x="<?= $x ?>" y="<?= $y ?>" width="1" height="1" fill="<?= $fill[$c] ?>"/>
-                <?php endforeach; endforeach ?>
-                <path d="M0.5 6 L7 13.5 M15.5 6 L9 13.5 M8 6 V13.5" stroke="currentColor" stroke-width="0.35" fill="none"/>
-            </svg>
-            <img src="<?= base_url('img/coin-head.png') ?>" alt="" class="w-16 h-16 -mt-2 mx-auto">
+            <!-- cut from the og banner (nano-gpt), background made transparent: 340x470 shown at half size, sharp on retina -->
+            <img src="<?= base_url('img/drop.webp') ?>" alt="" width="170" height="235" class="mx-auto">
         </div>
 
         <div>
