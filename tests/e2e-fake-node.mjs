@@ -29,6 +29,7 @@ process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
 const env = {
   ...process.env, CI_ENVIRONMENT: "development", ERGO_CLI: cli, ERGO_NETWORK: "mainnet", ERGO_NODE_URL: node.url,
   DROP_MNEMONIC: drop.mnemonic, DROP_DB: `${dir}/drops.sqlite`, DROP_AMOUNT: "0.25", DROP_DAILY_LIMIT: "0.5",
+  DROP_BONUS: " ", // no bonus drops; a space because CodeIgniter's .env replaces empty values
   TURNSTILE_SITE_KEY: "", TURNSTILE_SECRET: "", THROTTLE_CLAIM_PER_MIN: "0", THROTTLE_API_PER_MIN: "0",
 };
 const port = await new Promise((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ok(p)); }); });

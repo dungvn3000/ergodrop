@@ -191,6 +191,18 @@ final class DropTest extends CIUnitTestCase
         $this->assertSame(10_000_000, $d->recent()[0]['amount']); // recorded as what was paid
     }
 
+    public function testBonusMustBeBiggerThanANormalDrop(): void
+    {
+        foreach (['0.005:10', '0.01:10', '0.05:5, 0.01:1'] as $spec) {
+            try {
+                new Drop(new PDO('sqlite::memory:'), 10_000_000, self::DAY, self::ERG, fn () => '', null, Drop::parseBonus($spec));
+                $this->fail("accepted $spec");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('bigger than DROP_AMOUNT', $e->getMessage());
+            }
+        }
+    }
+
     public function testParseBonus(): void
     {
         $this->assertSame([[50_000_000, 900], [500_000_000, 100]], Drop::parseBonus(' 0.05:9 , 0.5:1 '));

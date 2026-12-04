@@ -29,6 +29,9 @@ final class Drop
         public readonly array $bonus = [],  // [[nanoERG, chance in 1/10000]]: rare bigger drops, else $amount
         private readonly ?Closure $roll = null, // tests: returns 0..9999 instead of random_int
     ) {
+        foreach ($bonus as [$nano]) {
+            if ($nano <= $amount) throw new RuntimeException('DROP_BONUS: every bonus must be bigger than DROP_AMOUNT');
+        }
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $db->exec('CREATE TABLE IF NOT EXISTS claims (at INTEGER NOT NULL, address TEXT NOT NULL, ip TEXT NOT NULL, amount INTEGER NOT NULL, tx TEXT NOT NULL)');
         $db->exec('CREATE INDEX IF NOT EXISTS claims_at ON claims (at)');
