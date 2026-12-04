@@ -1,8 +1,12 @@
 # ErgoDrop
 
+[![ErgoDrop: free ERG faucet](public/img/og-banner.jpg)](https://ergodrop.org)
+
 A free ERG faucet for the [Ergo](https://ergoplatform.org) blockchain, in the same retro pixel style as
 [ErgoFlip](https://ergoflip.app). Visitors paste a wallet address (or take it from Nautilus), pass a Cloudflare
 Turnstile check, and the faucet sends a fixed amount of ERG in one transaction.
+
+Live at **https://ergodrop.org**.
 
 ## Rules
 
