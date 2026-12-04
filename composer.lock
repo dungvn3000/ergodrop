@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "19974c7b720a70a07f29340566500ffd",
+    "content-hash": "19691f02ad64fff3224db09fe98cc1c0",
     "packages": [
         {
             "name": "codeigniter4/framework",
@@ -85,16 +85,16 @@
         },
         {
             "name": "dungvn3000/ergo_php",
-            "version": "v2.0.0-beta.1",
+            "version": "v2.0.0-beta.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/dungvn3000/ergo_php.git",
-                "reference": "cfb0c3ed36fe215dda0de01e2cace87fb771048a"
+                "reference": "df29e8db6a1b2cf2ede2d07aa3fa8729cf0646bd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/dungvn3000/ergo_php/zipball/cfb0c3ed36fe215dda0de01e2cace87fb771048a",
-                "reference": "cfb0c3ed36fe215dda0de01e2cace87fb771048a",
+                "url": "https://api.github.com/repos/dungvn3000/ergo_php/zipball/df29e8db6a1b2cf2ede2d07aa3fa8729cf0646bd",
+                "reference": "df29e8db6a1b2cf2ede2d07aa3fa8729cf0646bd",
                 "shasum": ""
             },
             "require": {
@@ -129,10 +129,10 @@
                 "wallet"
             ],
             "support": {
-                "source": "https://github.com/dungvn3000/ergo_php/tree/v2.0.0-beta.1",
+                "source": "https://github.com/dungvn3000/ergo_php/tree/v2.0.0-beta.2",
                 "issues": "https://github.com/dungvn3000/ergo_php/issues"
             },
-            "time": "2026-12-03T01:39:32+00:00"
+            "time": "2026-12-04T02:16:48+00:00"
         },
         {
             "name": "laminas/laminas-escaper",
