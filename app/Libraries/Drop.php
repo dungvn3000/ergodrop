@@ -129,7 +129,8 @@ final class Drop
      */
     public function locked(callable $fn): mixed
     {
-        $lock = $this->lockFile ? fopen($this->lockFile, 'c') : null;
+        // never run unlocked: a lock file we cannot open (e.g. created by root) is an error, not a skipped lock
+        $lock = $this->lockFile ? (@fopen($this->lockFile, 'c') ?: throw new RuntimeException('cannot open ' . $this->lockFile)) : null;
         if ($lock && ! flock($lock, LOCK_EX)) throw new RuntimeException('cannot lock ' . $this->lockFile);
         try {
             return $fn();

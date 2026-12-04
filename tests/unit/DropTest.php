@@ -203,6 +203,19 @@ final class DropTest extends CIUnitTestCase
         }
     }
 
+    public function testLockedRefusesToRunWithoutItsLock(): void
+    {
+        $d = new Drop(new PDO('sqlite::memory:'), 1, 1, 1, fn () => '', sys_get_temp_dir() . '/no-such-dir-' . uniqid() . '/drops.lock');
+        $ran = false;
+        try {
+            $d->locked(function () use (&$ran) { $ran = true; });
+            $this->fail('ran without the lock');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('cannot open', $e->getMessage());
+        }
+        $this->assertFalse($ran);
+    }
+
     public function testParseBonus(): void
     {
         $this->assertSame([[50_000_000, 900], [500_000_000, 100]], Drop::parseBonus(' 0.05:9 , 0.5:1 '));
