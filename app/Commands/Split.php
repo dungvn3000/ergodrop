@@ -31,7 +31,9 @@ class Split extends BaseCommand
     public function run(array $params)
     {
         try {
-            $this->split();
+            // under the claims' lock: a claim running at the same moment would pick one of the boxes split spends
+            $drop = Drop::fromEnv();
+            $drop->locked(fn () => $this->split($drop));
         } catch (RuntimeException|\InvalidArgumentException $e) {
             CLI::error($e->getMessage());
             return EXIT_ERROR;
@@ -39,9 +41,9 @@ class Split extends BaseCommand
         return EXIT_SUCCESS;
     }
 
-    private function split(): void
+    private function split(Drop $drop): void
     {
-        $claim = Drop::fromEnv()->amount + Drop::FEE;
+        $claim = $drop->amount + Drop::FEE;
         $size = (int) Wallet::toNano((string) (CLI::getOption('size') ?? Wallet::fromNano((string) (10 * $claim))));
         if ($size < $claim) throw new \InvalidArgumentException('--size must pay at least one claim (' . Wallet::fromNano((string) $claim) . ' ERG)');
         $maxBoxes = (int) (CLI::getOption('max-boxes') ?? 20);

@@ -156,9 +156,11 @@ Alpine.data('faucet', () => ({
     async init() {
         this.refresh();
         setInterval(() => this.refresh(), 30000);
-        // Nautilus injects ergoConnector a moment after page scripts run; Turnstile's script loads async
-        for (let i = 0; i < 50 && !(window.turnstile && window.ergoConnector); i++) await new Promise((r) => setTimeout(r, 100));
-        this.hasNautilus = !!window.ergoConnector?.nautilus;
+        // both arrive a moment after page scripts run (Turnstile's script loads async, Nautilus injects ergoConnector):
+        // wait for each on its own, so visitors without Nautilus get the human check at once
+        const until = async (ok, ms) => { for (let t = 0; t < ms && !ok(); t += 100) await new Promise((r) => setTimeout(r, 100)); };
+        until(() => window.ergoConnector, 3000).then(() => { this.hasNautilus = !!window.ergoConnector?.nautilus; });
+        await until(() => window.turnstile, 10000);
         this.renderTurnstile();
     },
     renderTurnstile() {

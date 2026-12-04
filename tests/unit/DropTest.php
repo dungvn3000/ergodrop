@@ -126,6 +126,19 @@ final class DropTest extends CIUnitTestCase
         $this->assertSame(2, $d->wallets());
     }
 
+    public function testLockedIsExclusiveAndReturnsTheResult(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'drop');
+        $d = new Drop(new PDO('sqlite::memory:'), 1, 1, 1, fn () => '', $file);
+        $held = $d->locked(function () use ($file) {
+            $other = fopen($file, 'c'); // what a claim (or ergodrop:split) in another process would try
+            return flock($other, LOCK_EX | LOCK_NB);
+        });
+        $this->assertFalse($held, 'the lock is taken while $fn runs');
+        $this->assertSame(42, $d->locked(fn () => 42));
+        unlink($file);
+    }
+
     public function testDuration(): void
     {
         $this->assertSame('5m', Drop::duration(300));

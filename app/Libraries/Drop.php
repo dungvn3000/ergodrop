@@ -52,9 +52,7 @@ final class Drop
     public function claim(string $address, string $ip, ?int $now = null): array
     {
         $now ??= time();
-        $lock = $this->lockFile ? fopen($this->lockFile, 'c') : null;
-        if ($lock && ! flock($lock, LOCK_EX)) throw new RuntimeException('cannot lock ' . $this->lockFile);
-        try {
+        return $this->locked(function () use ($address, $ip, $now) {
             if ($wait = $this->waitFor($address, $ip, $now)) {
                 throw new PublicError('Already claimed: come back in ' . self::duration($wait));
             }
@@ -82,6 +80,19 @@ final class Drop
             }
             $this->db->prepare('UPDATE claims SET tx = ? WHERE rowid = ?')->execute([$tx, $id]);
             return ['txId' => $tx, 'amount' => $this->amount, 'next' => $now + $this->cooldown];
+        });
+    }
+
+    /**
+     * Runs $fn under the faucet's file lock: every transaction from the drop wallet (claims, ergodrop:split) goes
+     * through it, so two of them never pick the same box.
+     */
+    public function locked(callable $fn): mixed
+    {
+        $lock = $this->lockFile ? fopen($this->lockFile, 'c') : null;
+        if ($lock && ! flock($lock, LOCK_EX)) throw new RuntimeException('cannot lock ' . $this->lockFile);
+        try {
+            return $fn();
         } finally {
             if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
         }
