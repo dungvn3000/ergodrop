@@ -2,6 +2,7 @@
 /**
  * @var string $address the faucet's wallet address (donations)
  * @var string $network mainnet | testnet
+ * @var string $bonus   rare bigger drops, e.g. "1% 0.5 ERG · 9% 0.05 ERG" ('' = none)
  */
 $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergexplorer.com/addresses/$address";
 ?>
@@ -39,6 +40,9 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <h2 class="font-pixel text-base">HOW THE FAUCET WORKS</h2>
         <ul class="list-disc pl-6 space-y-2">
             <li>One drop per wallet address, and per internet connection, every day.</li>
+<?php if ($bonus): ?>
+            <li>Now and then a drop is bigger, by pure chance on the server: <?= esc($bonus) ?>.</li>
+<?php endif ?>
             <li>A quick human check (Cloudflare Turnstile) keeps bots out.</li>
             <li>The day's budget opens hour by hour, so there is something left for people who come later.</li>
             <li>Each drop is one transaction on the Ergo blockchain: you can follow it on the explorer.</li>

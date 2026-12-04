@@ -4,6 +4,7 @@
  * @var string $network mainnet | testnet
  * @var string $amount  ERG per claim
  * @var string $hours   cooldown, e.g. "24h 0m"
+ * @var string $bonus   rare bigger drops, e.g. "1% 0.5 ERG · 9% 0.05 ERG" ('' = none)
  */
 ?>
 <!doctype html>
@@ -61,6 +62,7 @@
         <div>
             <p class="font-pixel text-base sm:text-xl">FREE <span x-text="s.amount == null ? <?= esc(json_encode($amount), 'attr') ?> : erg(s.amount)"><?= esc($amount) ?></span> ERG</p>
             <p class="text-xl mt-2 opacity-80">One drop per wallet every <span x-text="s.cooldown == null ? <?= esc(json_encode(preg_replace('/ 0m$/', '', $hours)), 'attr') ?> : hours(s.cooldown)"><?= esc(preg_replace('/ 0m$/', '', $hours)) ?></span>. Paste your address, pass the check, claim.</p>
+            <?php if ($bonus): ?><p class="text-lg mt-1">Feeling lucky? Some drops are bigger: <?= esc($bonus) ?>.</p><?php endif ?>
         </div>
 
         <form class="w-full max-w-md space-y-3" @submit.prevent="claim()">
@@ -106,7 +108,9 @@
                         <tr>
                             <td x-text="ago(d.at)"></td>
                             <td class="font-mono" x-text="short(d.address)"></td>
-                            <td x-text="erg(d.amount)"></td>
+                            <!-- shortcut: "lucky" = more than today's DROP_AMOUNT; lowering DROP_AMOUNT would mark older drops too -->
+                            <td class="whitespace-nowrap"><span x-text="erg(d.amount)"></span>
+                                <span x-show="trophies(d)" class="text-warning align-middle" :title="trophies(d) === 3 ? 'Jackpot!' : 'Lucky drop!'" role="img" :aria-label="trophies(d) === 3 ? 'Jackpot' : 'Lucky drop'"><template x-for="i in trophies(d)" :key="i"><?= icon('trophy', 'w-5 h-5') ?></template></span></td>
                             <td><a class="link" target="_blank" rel="noopener" x-effect="$el.href = explorer('transactions', d.tx)" x-text="short(d.tx)"></a></td>
                         </tr>
                     </template>
@@ -124,7 +128,7 @@
     <dialog id="result" class="modal" aria-labelledby="result-title">
         <div class="modal-box pixel-box text-center space-y-3">
             <span class="text-warning"><?= icon('trophy', 'w-16 h-16') ?></span>
-            <h3 id="result-title" class="font-pixel text-success text-lg">INCOMING!</h3>
+            <h3 id="result-title" class="font-pixel text-success text-lg" x-text="last?.bonus ? 'LUCKY DROP!' : 'INCOMING!'">INCOMING!</h3>
             <p class="text-2xl font-bold" x-text="last && `+${erg(last.amount)} ERG`"></p>
             <p>On its way to your wallet: it shows up within a block or two (about 2 minutes).</p>
             <p x-show="last"><a class="link" target="_blank" rel="noopener" x-effect="last && ($el.href = explorer('transactions', last.txId))">View the transaction</a></p>
@@ -178,6 +182,14 @@ Alpine.data('faucet', () => ({
 
     get leftToday() { return this.s.dailyLimit == null ? null : Math.max(0, this.s.dailyLimit - this.s.givenToday); },
     get pctLeft() { return this.s.dailyLimit ? Math.round(100 * this.leftToday / this.s.dailyLimit) : 0; },
+    // bonus tiers spread over 1-3 🏆, smallest to biggest: 2 tiers = 1 and 3, 3 tiers = 1, 2, 3; the jackpot always 3
+    trophies(d) {
+        if (d.amount <= this.s.amount) return 0;
+        const tiers = [...(this.s.bonus ?? [])].sort((a, b) => a - b);
+        const i = tiers.findLastIndex((t) => d.amount >= t);
+        if (i < 0) return 1;
+        return tiers.length === 1 ? 3 : 1 + Math.round(2 * i / (tiers.length - 1));
+    },
     get dryToday() { return this.s.amount != null && this.leftToday < this.s.amount; },
 
     async api(path, body) {
@@ -208,6 +220,7 @@ Alpine.data('faucet', () => ({
         try {
             this.last = await this.api('claim', { address: this.address, token: this.token });
             this.play('claim');
+            if (this.last.bonus) setTimeout(() => this.play('claim'), 300);
             this.landing = false; requestAnimationFrame(() => { this.landing = true; });
             this.$nextTick(() => document.getElementById('result').showModal());
             this.refresh();

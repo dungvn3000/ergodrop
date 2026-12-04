@@ -145,4 +145,39 @@ final class DropTest extends CIUnitTestCase
         $this->assertSame('1h 0m', Drop::duration(3599));
         $this->assertSame('24h 0m', Drop::duration(self::DAY));
     }
+
+    private function lucky(int $roll, int $daily = self::ERG): Drop
+    {
+        return new Drop(new PDO('sqlite::memory:'), 10_000_000, self::DAY, $daily, function (string $to, int $nano) {
+            $this->sent[] = [$to, $nano];
+            return str_repeat('a', 64);
+        }, null, Drop::parseBonus('0.05:9, 0.5:1'), fn () => $roll);
+    }
+
+    public function testBonusByRoll(): void
+    {
+        foreach ([0 => 50_000_000, 899 => 50_000_000, 900 => 500_000_000, 999 => 500_000_000, 1000 => 10_000_000, 9999 => 10_000_000] as $roll => $want) {
+            $r = $this->lucky($roll)->claim('9addr1', '1.2.3.4', self::NOW);
+            $this->assertSame($want, $r['amount'], "roll $roll");
+            $this->assertSame($want !== 10_000_000, $r['bonus']);
+        }
+    }
+
+    public function testBonusFallsBackWhenTheBudgetCannotHoldIt(): void
+    {
+        $r = $this->lucky(950, (int) (0.2 * self::ERG))->claim('9addr1', '1.2.3.4', self::NOW); // 0.5 ERG jackpot > 0.2 ERG a day
+        $this->assertSame(10_000_000, $r['amount']);
+        $this->assertFalse($r['bonus']);
+        $this->assertSame(10_000_000, end($this->sent)[1]);
+    }
+
+    public function testParseBonus(): void
+    {
+        $this->assertSame([[50_000_000, 900], [500_000_000, 100]], Drop::parseBonus(' 0.05:9 , 0.5:1 '));
+        $this->assertSame([[1_000_000_000, 50]], Drop::parseBonus('1:0.5'));
+        $this->assertSame([], Drop::parseBonus(''));
+        foreach (['0.05', 'x:1', '0.1:0', '1:60, 2:50'] as $bad) {
+            try { Drop::parseBonus($bad); $this->fail("accepted $bad"); } catch (RuntimeException) { $this->addToAssertionCount(1); }
+        }
+    }
 }

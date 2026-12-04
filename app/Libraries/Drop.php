@@ -8,7 +8,7 @@ use PDO;
 use RuntimeException;
 
 /**
- * The faucet: one claim of a fixed ERG amount per address and per IP within the cooldown, under a daily budget.
+ * The faucet: one claim (a fixed ERG amount, now and then a rare bonus) per address and per IP within the cooldown, under a daily budget.
  * Claims live in SQLite. The check, the send and the insert run under one file lock, so two requests can neither both
  * pass the check nor spend the same wallet box.
  */
@@ -25,6 +25,8 @@ final class Drop
         public readonly int $dailyLimit,   // nanoERG per UTC day
         private readonly Closure $send,
         private readonly ?string $lockFile = null,
+        public readonly array $bonus = [],  // [[nanoERG, chance in 1/10000]]: rare bigger drops, else $amount
+        private readonly ?Closure $roll = null, // tests: returns 0..9999 instead of random_int
     ) {
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $db->exec('CREATE TABLE IF NOT EXISTS claims (at INTEGER NOT NULL, address TEXT NOT NULL, ip TEXT NOT NULL, amount INTEGER NOT NULL, tx TEXT NOT NULL)');
@@ -42,12 +44,26 @@ final class Drop
             (int) Wallet::toNano((string) env('DROP_DAILY_LIMIT', '1')),
             fn (string $to, int $nano) => self::wallet()->send($to, (string) $nano, fee: (string) self::FEE)['txId'],
             $file . '.lock',
+            self::parseBonus((string) env('DROP_BONUS', '')),
         );
+    }
+
+    /** "0.05:9, 0.5:1" (ERG:percent) -> [[50000000, 900], [500000000, 100]]. */
+    public static function parseBonus(string $spec): array
+    {
+        $out = [];
+        foreach (array_filter(array_map('trim', explode(',', $spec))) as $part) {
+            [$erg, $pct] = array_map('trim', explode(':', $part) + [1 => '']);
+            if (! is_numeric($erg) || ! is_numeric($pct) || $pct <= 0) throw new RuntimeException("DROP_BONUS: bad entry \"$part\" (want ERG:percent)");
+            $out[] = [(int) Wallet::toNano($erg), (int) round($pct * 100)];
+        }
+        if (array_sum(array_column($out, 1)) > 10000) throw new RuntimeException('DROP_BONUS: chances add up to more than 100%');
+        return $out;
     }
 
     /**
      * Pays $address unless it (or $ip) claimed within the cooldown or today's budget is spent.
-     * Returns ['txId', 'amount' (nanoERG), 'next' (unix time of the next allowed claim)].
+     * Returns ['txId', 'amount' (nanoERG), 'bonus' (a rare bigger drop), 'next' (unix time of the next allowed claim)].
      */
     public function claim(string $address, string $ip, ?int $now = null): array
     {
@@ -56,7 +72,8 @@ final class Drop
             if ($wait = $this->waitFor($address, $ip, $now)) {
                 throw new PublicError('Already claimed: come back in ' . self::duration($wait));
             }
-            $given = $this->givenToday($now) + $this->amount;
+            $amount = $this->pick($now);
+            $given = $this->givenToday($now) + $amount;
             if ($given > $this->dailyLimit) {
                 throw new PublicError("Today's drops are all gone: come back after 00:00 UTC");
             }
@@ -66,10 +83,10 @@ final class Drop
             // recorded before paying: a send that fails after the tx went out (timeout, crash) or a failed update
             // still counts for the cooldown and the budget, so a retry cannot be paid twice
             $this->db->prepare('INSERT INTO claims (at, address, ip, amount, tx) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$now, $address, self::ipKey($ip), $this->amount, self::PENDING]);
+                ->execute([$now, $address, self::ipKey($ip), $amount, self::PENDING]);
             $id = (int) $this->db->lastInsertId();
             try {
-                $tx = ($this->send)($address, $this->amount);
+                $tx = ($this->send)($address, $amount);
             } catch (\Ergo\WalletError $e) {
                 // nothing was sent: forget the claim so the user may try again
                 if ($e->reason === \Ergo\WalletError::INSUFFICIENT_INPUTS) {
@@ -79,8 +96,20 @@ final class Drop
                 throw $e; // outcome unknown: the row stays pending (check the explorer, see the log)
             }
             $this->db->prepare('UPDATE claims SET tx = ? WHERE rowid = ?')->execute([$tx, $id]);
-            return ['txId' => $tx, 'amount' => $this->amount, 'next' => $now + $this->cooldown];
+            return ['txId' => $tx, 'amount' => $amount, 'bonus' => $amount !== $this->amount, 'next' => $now + $this->cooldown];
         });
+    }
+
+    /** This claim's amount: a bonus by its chance, if today's and this hour's budget still hold it; else $amount. */
+    private function pick(int $now): int
+    {
+        $r = $this->roll ? ($this->roll)() : random_int(0, 9999);
+        foreach ($this->bonus as [$nano, $chance]) {
+            if (($r -= $chance) < 0) {
+                return $this->givenToday($now) + $nano <= min($this->dailyLimit, $this->budgetSoFar($now)) ? $nano : $this->amount;
+            }
+        }
+        return $this->amount;
     }
 
     /**

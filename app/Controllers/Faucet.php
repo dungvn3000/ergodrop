@@ -22,13 +22,23 @@ class Faucet extends BaseController
             'network' => Drop::network(),
             'address' => Drop::address(),
             'amount' => Wallet::fromNano($drop->amount),
-            'hours' => Drop::duration($drop->cooldown)
+            'hours' => Drop::duration($drop->cooldown),
+            'bonus' => self::luck($drop),
         ]);
+    }
+
+    /** "1% get 0.5 ERG · 9% get 0.05 ERG", biggest first, or '' without bonus drops. */
+    private static function luck(Drop $drop): string
+    {
+        $b = $drop->bonus;
+        usort($b, fn ($x, $y) => $y[0] <=> $x[0]);
+        $parts = array_map(fn ($x) => ($x[1] / 100) . '% get ' . Wallet::fromNano((string) $x[0]) . ' ERG', $b);
+        return $parts ? implode(' · ', $parts) : '';
     }
 
     public function about(): string
     {
-        return view('about', ['address' => Drop::address(), 'network' => Drop::network()]);
+        return view('about', ['address' => Drop::address(), 'network' => Drop::network(), 'bonus' => self::luck(Drop::fromEnv())]);
     }
 
     public function ecosystem(): string
@@ -54,6 +64,7 @@ class Faucet extends BaseController
                 // unspent boxes as the mempool sees them: claims still pending are already taken out
                 'balance'    => array_sum(array_map(fn ($b) => (int) $b['value'], Drop::wallet()->boxes($address))),
                 'amount'     => $drop->amount,
+                'bonus'      => array_column($drop->bonus, 0), // nanoERG of each bonus drop: the biggest is the jackpot
                 'cooldown'   => $drop->cooldown,
                 'dailyLimit' => $drop->dailyLimit,
                 'givenToday' => $drop->givenToday(),
