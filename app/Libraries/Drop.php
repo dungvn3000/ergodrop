@@ -9,6 +9,7 @@ use RuntimeException;
 
 /**
  * The faucet: one claim (a fixed ERG amount, now and then a rare bonus) per address and per IP within the cooldown, under a daily budget.
+ * A bonus is paid on top of the budget: only the normal amount of each claim counts against it.
  * Claims live in SQLite. The check, the send and the insert run under one file lock, so two requests can neither both
  * pass the check nor spend the same wallet box.
  */
@@ -72,8 +73,8 @@ final class Drop
             if ($wait = $this->waitFor($address, $ip, $now)) {
                 throw new PublicError('Already claimed: come back in ' . self::duration($wait));
             }
-            $amount = $this->pick($now);
-            $given = $this->givenToday($now) + $amount;
+            $amount = $this->pick();
+            $given = $this->givenToday($now) + $this->amount; // a bonus is on top of the budget
             if ($given > $this->dailyLimit) {
                 throw new PublicError("Today's drops are all gone: come back after 00:00 UTC");
             }
@@ -101,14 +102,12 @@ final class Drop
         });
     }
 
-    /** This claim's amount: a bonus by its chance, if today's and this hour's budget still hold it; else $amount. */
-    private function pick(int $now): int
+    /** This claim's amount: a bonus by its chance, else $amount. */
+    private function pick(): int
     {
         $r = $this->roll ? ($this->roll)() : random_int(0, 9999);
         foreach ($this->bonus as [$nano, $chance]) {
-            if (($r -= $chance) < 0) {
-                return $this->givenToday($now) + $nano <= min($this->dailyLimit, $this->budgetSoFar($now)) ? $nano : $this->amount;
-            }
+            if (($r -= $chance) < 0) return $nano;
         }
         return $this->amount;
     }
@@ -148,11 +147,11 @@ final class Drop
         return max($this->amount, intdiv($this->dailyLimit * ($hour + 1), 24));
     }
 
-    /** nanoERG paid since 00:00 UTC (pending claims included). */
+    /** The day's budget used since 00:00 UTC (pending claims included): each claim counts its normal amount, bonuses are on top. */
     public function givenToday(?int $now = null): int
     {
-        $q = $this->db->prepare('SELECT COALESCE(SUM(amount), 0) FROM claims WHERE at >= ?');
-        $q->execute([intdiv($now ?? time(), 86400) * 86400]);
+        $q = $this->db->prepare('SELECT COALESCE(SUM(MIN(amount, CAST(? AS INTEGER))), 0) FROM claims WHERE at >= ?');
+        $q->execute([$this->amount, intdiv($now ?? time(), 86400) * 86400]);
         return (int) $q->fetchColumn();
     }
 
