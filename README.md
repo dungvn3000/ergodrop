@@ -66,6 +66,7 @@ not serve the CSS).
 ## Commands
 
 - `php spark ergodrop:info`: drop wallet address, balance, how many claims it can still pay, today's total and all-time numbers.
+- `php spark ergodrop:send <address> <ERG>` (or `--keep <ERG>`): move ERG out of the faucet wallet. Shows what it will do and asks first; `--dry-run` signs without sending.
 
 ## Tests
 
@@ -83,6 +84,7 @@ app/Libraries/Drop.php        faucet rules, SQLite store, the drop wallet
 app/Libraries/Turnstile.php   Cloudflare Turnstile check
 app/Controllers/Faucet.php    the page, /api/state, /api/claim
 app/Commands/DropInfo.php     php spark ergodrop:info
+app/Commands/Send.php         php spark ergodrop:send
 app/Views/faucet.php          the page (Alpine.js)
 public/js/sfx.js              sounds, synthesized with Web Audio
 ```
