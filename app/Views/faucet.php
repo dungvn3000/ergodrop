@@ -82,7 +82,7 @@ $fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
                 <input class="input w-full rounded-none border-4 border-base-content text-lg mt-1 font-mono" x-model.trim="address" placeholder="<?= $network === 'mainnet' ? '9…' : '3…' ?>" autocomplete="off" spellcheck="false" maxlength="120" required>
             </label>
             <button type="button" class="link text-lg inline-flex items-center gap-1" x-show="hasNautilus" @click="fromNautilus()" :disabled="busy"><?= icon('wallet', 'w-4 h-4') ?> use my Nautilus address</button>
-            <div class="flex justify-center min-h-[65px]" id="turnstile"></div>
+            <div class="flex justify-center min-h-[65px]" id="human-check"></div> <!-- not id="turnstile": that would make window.turnstile this div until Cloudflare's script loads -->
             <button class="pixel-btn btn btn-primary btn-lg w-full" :disabled="busy || !address || !token || dryToday">
                 <span x-show="!busy" x-text="dryToday ? 'ALL GONE TODAY' : 'CLAIM'"></span>
                 <span x-show="busy" class="blink">SENDING…</span>
@@ -172,7 +172,7 @@ Alpine.data('faucet', () => ({
     },
     renderTurnstile() {
         if (!window.turnstile) { this.error = 'The human check did not load: disable blockers for challenges.cloudflare.com and reload.'; return; }
-        this.widget = turnstile.render(document.getElementById('turnstile'), {
+        this.widget = turnstile.render(document.getElementById('human-check'), {
             sitekey: SITE_KEY, theme: 'light', action: 'claim',
             callback: (t) => { this.token = t; },
             'expired-callback': () => { this.token = ''; },
