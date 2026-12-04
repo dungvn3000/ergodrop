@@ -117,6 +117,7 @@
         <div>
             <p class="font-mono text-lg break-all select-all border-4 border-base-content bg-base-200 p-3 mt-1"><?= esc($address) ?></p>
         </div>
+        <p class="text-lg mt-2"><a class="link" href="<?= esc($network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergexplorer.com/addresses/$address", 'attr') ?>" target="_blank" rel="noopener">See it on the explorer</a> · thank you!</p>
     </section>
 
     <!-- a successful claim -->
