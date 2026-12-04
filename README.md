@@ -91,7 +91,11 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
 
 - The server rolls `random_int` at claim time: nothing the visitor sends changes the odds.
 - A bonus counts against the daily budget like any drop. If today's or this hour's budget cannot hold it, the claim
-  is paid as a normal drop.
+  is paid as a normal drop, and shown as one: the visitor never hears of the bonus they missed.
+- Since the budget opens hour by hour, a bonus bigger than the budget open so far cannot be paid yet: with
+  `DROP_DAILY_LIMIT = 1`, a 0.5 ERG jackpot only from about 11:00 UTC. The real odds of the big tiers are a bit lower
+  than configured; raise `DROP_DAILY_LIMIT` to bring them closer. A jackpot also uses that much of the day's budget,
+  leaving fewer drops for the hours after it.
 - If the wallet cannot cover a bonus, the claim is paid as a normal drop.
 - Every tier must be bigger than `DROP_AMOUNT` and the chances may not add up to more than 100%, or the app refuses
   to serve (the error is in the log).
