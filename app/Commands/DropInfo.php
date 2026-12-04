@@ -28,7 +28,8 @@ class DropInfo extends BaseCommand
             $claims = intdiv(max(0, (int) $b['nanoErgs'] - Drop::FEE), $drop->amount + Drop::FEE);
             CLI::write('Per claim: ' . $erg($drop->amount) . " + fee ($claims claims left in the wallet)");
             CLI::write('Cooldown:  ' . Drop::duration($drop->cooldown) . ' per address and per IP');
-            CLI::write('Today:     ' . $erg($drop->givenToday()) . ' of ' . $erg($drop->dailyLimit));
+            $today = $drop->daily(1)[0];
+            CLI::write('Today:     ' . $erg($today['amount']) . ' paid in ' . $today['count'] . ' claim(s); budget used ' . $erg($drop->givenToday()) . ' of ' . $erg($drop->dailyLimit) . ' (bonuses on top)');
             $t = $drop->totals();
             CLI::write('All time:  ' . $t['count'] . ' claims, ' . $erg($t['total']));
         } catch (RuntimeException $e) {

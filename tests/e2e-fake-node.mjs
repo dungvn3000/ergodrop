@@ -78,7 +78,7 @@ assert.equal(state.recent[0].address, alice);
 assert.equal(state.recent[0].ip, undefined);
 
 const sparkOut = await new Promise((ok) => execFile("php", ["-d", "variables_order=EGPCS", "spark", "ergodrop:info"], { cwd: app, env }, (e, out, err) => ok(out + err)));
-assert.match(sparkOut, /Today: +0\.25 ERG of 0\.5 ERG/, sparkOut);
+assert.match(sparkOut, /Today: +0\.25 ERG paid in 1 claim\(s\); budget used 0\.25 ERG of 0\.5 ERG/, sparkOut);
 
 console.log("e2e ok: claim paid, cooldown per address and per IP, state, ergodrop:info");
 process.exit(0);
