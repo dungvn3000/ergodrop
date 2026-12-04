@@ -72,8 +72,8 @@
             </label>
             <button type="button" class="link text-lg inline-flex items-center gap-1" x-show="hasNautilus" @click="fromNautilus()" :disabled="busy"><?= icon('wallet', 'w-4 h-4') ?> use my Nautilus address</button>
             <div class="flex justify-center min-h-[65px]" id="human-check"></div> <!-- not id="turnstile": that would make window.turnstile this div until Cloudflare's script loads -->
-            <button class="pixel-btn btn btn-primary btn-lg w-full" :disabled="busy || !address || !token || dryToday">
-                <span x-show="!busy" x-text="dryToday ? 'ALL GONE TODAY' : 'CLAIM'"></span>
+            <button class="pixel-btn btn btn-primary btn-lg w-full" :disabled="busy || !address || !token || dryToday || dryHour">
+                <span x-show="!busy" x-text="dryToday ? 'ALL GONE TODAY' : dryHour ? `MORE AT ${nextHour}` : 'CLAIM'"></span>
                 <span x-show="busy" class="blink">SENDING…</span>
             </button>
         </form>
@@ -86,9 +86,9 @@
             <div class="text-2xl mt-1"><span x-text="erg(s.balance)"></span> ERG</div>
         </div>
         <div class="pixel-box bg-base-100 p-4">
-            <div class="font-pixel text-[0.6rem] opacity-70">LEFT TODAY</div>
-            <div class="text-2xl mt-1"><span x-text="erg(leftToday)"></span> ERG</div>
-            <div class="meter mt-2" role="img" :aria-label="`${pctLeft}% of today's drops left`"><i :style="`width: ${pctLeft}%`"></i></div>
+            <div class="font-pixel text-[0.6rem] opacity-70">LEFT THIS HOUR</div>
+            <div class="text-2xl mt-1"><span x-text="erg(leftHour)"></span> ERG</div>
+            <div class="meter mt-2" role="img" :aria-label="`${pctLeft}% of the drops open so far left`"><i :style="`width: ${pctLeft}%`"></i></div>
         </div>
         <div class="pixel-box bg-base-100 p-4">
             <div class="font-pixel text-[0.6rem] opacity-70">DROPPED SO FAR</div>
@@ -184,7 +184,11 @@ Alpine.data('faucet', () => ({
     },
 
     get leftToday() { return this.s.dailyLimit == null ? null : Math.max(0, this.s.dailyLimit - this.s.givenToday); },
-    get pctLeft() { return this.s.dailyLimit ? Math.round(100 * this.leftToday / this.s.dailyLimit) : 0; },
+    // the budget opens hour by hour and what is unused carries on: what can be claimed right now
+    get leftHour() { return this.s.openNow == null ? null : Math.max(0, Math.min(this.s.dailyLimit, this.s.openNow) - this.s.givenToday); },
+    get pctLeft() { return this.s.openNow ? Math.round(100 * this.leftHour / Math.min(this.s.dailyLimit, this.s.openNow)) : 0; },
+    get dryHour() { return this.s.amount != null && this.leftHour < this.s.amount; },
+    get nextHour() { return new Date(Math.ceil(Date.now() / 3600000) * 3600000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); },
     // bonus tiers spread over 1-3 coins, smallest to biggest: 2 tiers = 1 and 3, 3 tiers = 1, 2, 3; the jackpot always 3
     coins(d) {
         if (d.amount <= this.s.amount) return 0;
