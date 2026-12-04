@@ -126,7 +126,10 @@ $fill = ['K' => 'currentColor', 'R' => '#c0392b', 'W' => '#f6eedb'];
                 </tbody>
             </table>
         </div>
-        <p class="text-lg mt-3 opacity-70">Keep the faucet dripping: send spare ERG to <span class="font-mono break-all" x-text="s.address"></span></p>
+        <p class="text-lg mt-3 opacity-70">Keep the faucet dripping: send spare ERG to</p>
+        <div>
+            <p class="font-mono text-lg break-all select-all border-4 border-base-content bg-base-200 p-3 mt-1"><?= esc($address) ?></p>
+        </div>
     </section>
 
     <!-- a successful claim -->

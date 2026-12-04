@@ -17,8 +17,13 @@ class Faucet extends BaseController
     {
         $drop = Drop::fromEnv();
         // rendered into the HTML too (Alpine takes over): crawlers and link previews see the real numbers, not "…"
-        return view('faucet', ['siteKey' => Turnstile::siteKey(), 'network' => Drop::network(),
-            'amount' => Wallet::fromNano($drop->amount), 'hours' => Drop::duration($drop->cooldown)]);
+        return view('faucet', [
+            'siteKey' => Turnstile::siteKey(),
+            'network' => Drop::network(),
+            'address' => Drop::address(),
+            'amount' => Wallet::fromNano($drop->amount),
+            'hours' => Drop::duration($drop->cooldown)
+        ]);
     }
 
     public function about(): string
