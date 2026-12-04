@@ -78,7 +78,7 @@
 # DROP_AMOUNT = 0.01                                  # ERG per claim
 # DROP_COOLDOWN_HOURS = 24                            # one claim per address and per IP (IPv6: per /64) in this window
 # DROP_DAILY_LIMIT = 1                                # ERG given per UTC day, at most
-# DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'             # rare bigger drops, ERG:percent (8% get 0.05, 1.5% get 0.1, 0.5% get 0.5); 1-3 trophies by tier
+# DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'             # rare bigger drops, ERG:percent (8% get 0.05, 1.5% get 0.1, 0.5% get 0.5); 1-3 coins by tier
 # DROP_DB = /path/drops.sqlite                        # default writable/drops.sqlite
 # TURNSTILE_SITE_KEY = 0x...                          # Cloudflare Turnstile (dash.cloudflare.com > Turnstile)
 # TURNSTILE_SECRET = 0x...                            # outside production both default to Cloudflare's always-pass test keys

@@ -38,7 +38,8 @@ class Faucet extends BaseController
 
     public function about(): string
     {
-        return view('about', ['address' => Drop::address(), 'network' => Drop::network(), 'bonus' => self::luck(Drop::fromEnv())]);
+        $drop = Drop::fromEnv();
+        return view('about', ['address' => Drop::address(), 'network' => Drop::network(), 'amount' => $drop->amount, 'tiers' => $drop->bonus]);
     }
 
     public function ecosystem(): string

@@ -35,6 +35,13 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; back
 @keyframes land { from { transform: translateY(-160px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .drop, .drop.landing, .blink { animation: none; } }
 
+/* lucky drop: Ergo coins rain over the result dialog */
+.coin-rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#result .modal-box { position: relative; z-index: 1; } /* the coins fall behind the text */
+.coin-rain img { position: absolute; top: -48px; width: 32px; height: 32px; animation: coinfall 2.4s steps(24) forwards; }
+@keyframes coinfall { to { transform: translateY(calc(100vh + 64px)) rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .coin-rain { display: none; } }
+
 /* today's budget left: a pixel meter */
 .meter { height: 14px; border: 3px solid var(--color-base-content); background: var(--color-base-200); }
 .meter > i { display: block; height: 100%; background: #a06a10; }

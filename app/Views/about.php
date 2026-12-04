@@ -2,8 +2,15 @@
 /**
  * @var string $address the faucet's wallet address (donations)
  * @var string $network mainnet | testnet
- * @var string $bonus   rare bigger drops, e.g. "1% 0.5 ERG · 9% 0.05 ERG" ('' = none)
+ * @var int    $amount  nanoERG of a normal drop
+ * @var array  $tiers   bonus drops, [[nanoERG, chance in 1/10000]] ([] = none)
  */
+use Ergo\Wallet;
+
+usort($tiers, fn ($a, $b) => $a[0] <=> $b[0]);
+$n = count($tiers);
+// as on the home page: tiers spread over 1-3 coins, smallest to biggest, the jackpot always 3
+$coins = fn (int $i) => $n === 1 ? 3 : 1 + (int) round(2 * $i / ($n - 1));
 $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergexplorer.com/addresses/$address";
 ?>
 <!doctype html>
@@ -40,9 +47,6 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <h2 class="font-pixel text-base">HOW THE FAUCET WORKS</h2>
         <ul class="list-disc pl-6 space-y-2">
             <li>One drop per wallet address, and per internet connection, every day.</li>
-<?php if ($bonus): ?>
-            <li>Now and then a drop is bigger, by pure chance on the server: <?= esc($bonus) ?>.</li>
-<?php endif ?>
             <li>A quick human check (Cloudflare Turnstile) keeps bots out.</li>
             <li>The day's budget opens hour by hour, so there is something left for people who come later.</li>
             <li>Each drop is one transaction on the Ergo blockchain: you can follow it on the explorer.</li>
@@ -51,6 +55,34 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <p>The code is open source on <a class="link" href="https://github.com/dungvn3000/ergodrop" target="_blank" rel="noopener">GitHub</a>.</p>
     </section>
 
+<?php if ($tiers): ?>
+    <section id="lucky" class="pixel-box bg-base-100 p-5 space-y-3 text-xl">
+        <h2 class="font-pixel text-base">LUCKY DROPS</h2>
+        <p>Every claim is a small lottery ticket. Most drops are <?= Wallet::fromNano((string) $amount) ?> ERG, but now and then one is bigger:</p>
+        <div class="overflow-x-auto">
+            <table class="table text-lg">
+                <thead><tr class="font-pixel text-[0.6rem]"><th>DROP</th><th>CHANCE</th><th>IN RECENT DROPS</th></tr></thead>
+                <tbody>
+                    <tr><td><?= Wallet::fromNano((string) $amount) ?> ERG</td><td><?= (10000 - array_sum(array_column($tiers, 1))) / 100 ?>%</td><td class="opacity-70">normal drop</td></tr>
+<?php foreach ($tiers as $i => [$nano, $chance]): ?>
+                    <tr>
+                        <td class="font-bold"><?= Wallet::fromNano((string) $nano) ?> ERG<?= $i === $n - 1 ? ' (jackpot)' : '' ?></td>
+                        <td><?= $chance / 100 ?>%</td>
+                        <td role="img" aria-label="<?= $coins($i) ?> coins"><?= str_repeat('<img src="' . base_url('img/coin-head.png') . '" alt="" class="inline-block w-5 h-5">', $coins($i)) ?></td>
+                    </tr>
+<?php endforeach ?>
+                </tbody>
+            </table>
+        </div>
+        <ul class="list-disc pl-6 space-y-2">
+            <li>The server rolls the dice the moment you claim. Nothing you do changes the odds: no address, time or trick picks a bigger drop.</li>
+            <li>The usual rules still apply: one claim per wallet and per connection a day, whatever it paid.</li>
+            <li>A bonus is paid only while the day's budget, which opens hour by hour, can still hold it. Otherwise you get a normal drop.</li>
+            <li>Lucky winners get Ergo coins next to their drop in the recent drops list.</li>
+        </ul>
+    </section>
+
+<?php endif ?>
     <section id="donate" class="pixel-box bg-base-100 p-5 space-y-3 text-xl">
         <h2 class="font-pixel text-base">KEEP IT DRIPPING</h2>
         <p>The faucet runs on donations: spare ERG sent to its address goes back out as drops.</p>

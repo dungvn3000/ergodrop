@@ -63,7 +63,7 @@ final class Drop
 
     /**
      * Pays $address unless it (or $ip) claimed within the cooldown or today's budget is spent.
-     * Returns ['txId', 'amount' (nanoERG), 'bonus' (a rare bigger drop), 'next' (unix time of the next allowed claim)].
+     * Returns ['txId', 'amount' (nanoERG), 'bonus' (a rare bigger drop), 'chance' (its odds in 1/10000, else null), 'next' (unix time of the next allowed claim)].
      */
     public function claim(string $address, string $ip, ?int $now = null): array
     {
@@ -96,7 +96,8 @@ final class Drop
                 throw $e; // outcome unknown: the row stays pending (check the explorer, see the log)
             }
             $this->db->prepare('UPDATE claims SET tx = ? WHERE rowid = ?')->execute([$tx, $id]);
-            return ['txId' => $tx, 'amount' => $amount, 'bonus' => $amount !== $this->amount, 'next' => $now + $this->cooldown];
+            $bonus = $amount !== $this->amount;
+            return ['txId' => $tx, 'amount' => $amount, 'bonus' => $bonus, 'chance' => $bonus ? array_column($this->bonus, 1, 0)[$amount] : null, 'next' => $now + $this->cooldown];
         });
     }
 

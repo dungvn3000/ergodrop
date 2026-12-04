@@ -160,6 +160,7 @@ final class DropTest extends CIUnitTestCase
             $r = $this->lucky($roll)->claim('9addr1', '1.2.3.4', self::NOW);
             $this->assertSame($want, $r['amount'], "roll $roll");
             $this->assertSame($want !== 10_000_000, $r['bonus']);
+            $this->assertSame([50_000_000 => 900, 500_000_000 => 100][$want] ?? null, $r['chance']);
         }
     }
 

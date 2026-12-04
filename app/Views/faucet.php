@@ -62,7 +62,7 @@
         <div>
             <p class="font-pixel text-base sm:text-xl">FREE <span x-text="s.amount == null ? <?= esc(json_encode($amount), 'attr') ?> : erg(s.amount)"><?= esc($amount) ?></span> ERG</p>
             <p class="text-xl mt-2 opacity-80">One drop per wallet every <span x-text="s.cooldown == null ? <?= esc(json_encode(preg_replace('/ 0m$/', '', $hours)), 'attr') ?> : hours(s.cooldown)"><?= esc(preg_replace('/ 0m$/', '', $hours)) ?></span>. Paste your address, pass the check, claim.</p>
-            <?php if ($bonus): ?><p class="text-lg mt-1">Feeling lucky? Some drops are bigger: <?= esc($bonus) ?>.</p><?php endif ?>
+            <?php if ($bonus): ?><p class="text-lg mt-1">Feeling lucky? Some drops are bigger: <?= esc($bonus) ?>. <a class="link" href="<?= site_url('about') ?>#lucky">How lucky drops work</a></p><?php endif ?>
         </div>
 
         <form class="w-full max-w-md space-y-3" @submit.prevent="claim()">
@@ -110,7 +110,7 @@
                             <td class="font-mono" x-text="short(d.address)"></td>
                             <!-- shortcut: "lucky" = more than today's DROP_AMOUNT; lowering DROP_AMOUNT would mark older drops too -->
                             <td class="whitespace-nowrap"><span x-text="erg(d.amount)"></span>
-                                <span x-show="trophies(d)" class="text-warning align-middle" :title="trophies(d) === 3 ? 'Jackpot!' : 'Lucky drop!'" role="img" :aria-label="trophies(d) === 3 ? 'Jackpot' : 'Lucky drop'"><template x-for="i in trophies(d)" :key="i"><?= icon('trophy', 'w-5 h-5') ?></template></span></td>
+                                <span x-show="coins(d)" class="align-middle" :title="coins(d) === 3 ? 'Jackpot!' : 'Lucky drop!'" role="img" :aria-label="coins(d) === 3 ? 'Jackpot' : 'Lucky drop'"><template x-for="i in coins(d)" :key="i"><img src="<?= base_url('img/coin-head.png') ?>" alt="" class="inline-block w-5 h-5"></template></span></td>
                             <td><a class="link" target="_blank" rel="noopener" x-effect="$el.href = explorer('transactions', d.tx)" x-text="short(d.tx)"></a></td>
                         </tr>
                     </template>
@@ -127,8 +127,10 @@
     <!-- a successful claim -->
     <dialog id="result" class="modal" aria-labelledby="result-title">
         <div class="modal-box pixel-box text-center space-y-3">
-            <span class="text-warning"><?= icon('trophy', 'w-16 h-16') ?></span>
-            <h3 id="result-title" class="font-pixel text-success text-lg" x-text="last?.bonus ? 'LUCKY DROP!' : 'INCOMING!'">INCOMING!</h3>
+            <span class="text-warning" x-show="!last?.bonus"><?= icon('trophy', 'w-16 h-16') ?></span>
+            <span class="flex justify-center gap-2" x-show="last?.bonus"><template x-for="i in (last?.bonus ? coins(last) : 0)" :key="i"><img src="<?= base_url('img/coin-head.png') ?>" alt="" class="w-14 h-14"></template></span>
+            <h3 id="result-title" class="font-pixel text-success text-lg" x-text="!last?.bonus ? 'INCOMING!' : coins(last) === 3 ? 'JACKPOT!' : 'LUCKY DROP!'">INCOMING!</h3>
+            <p class="font-pixel text-xs text-warning" x-show="last?.chance" x-text="last?.chance && `Only 1 in ${Math.round(10000 / last.chance)} drops is this big!`"></p>
             <p class="text-2xl font-bold" x-text="last && `+${erg(last.amount)} ERG`"></p>
             <p>On its way to your wallet: it shows up within a block or two (about 2 minutes).</p>
             <p x-show="last"><a class="link" target="_blank" rel="noopener" x-effect="last && ($el.href = explorer('transactions', last.txId))">View the transaction</a></p>
@@ -148,6 +150,7 @@ import { play, unlock } from "<?= asset('js/sfx.js') ?>";
 const CSRF = <?= json_encode(csrf_hash()) ?>;
 const SITE_KEY = <?= json_encode($siteKey) ?>;
 const NETWORK = <?= json_encode($network) ?>;
+const COIN = <?= json_encode(base_url('img/coin-head.png')) ?>;
 const store = {
     get: (k, d) => { try { return JSON.parse(localStorage.getItem('ergodrop.' + k)) ?? d; } catch { return d; } },
     set: (k, v) => localStorage.setItem('ergodrop.' + k, JSON.stringify(v)),
@@ -182,8 +185,8 @@ Alpine.data('faucet', () => ({
 
     get leftToday() { return this.s.dailyLimit == null ? null : Math.max(0, this.s.dailyLimit - this.s.givenToday); },
     get pctLeft() { return this.s.dailyLimit ? Math.round(100 * this.leftToday / this.s.dailyLimit) : 0; },
-    // bonus tiers spread over 1-3 🏆, smallest to biggest: 2 tiers = 1 and 3, 3 tiers = 1, 2, 3; the jackpot always 3
-    trophies(d) {
+    // bonus tiers spread over 1-3 coins, smallest to biggest: 2 tiers = 1 and 3, 3 tiers = 1, 2, 3; the jackpot always 3
+    coins(d) {
         if (d.amount <= this.s.amount) return 0;
         const tiers = [...(this.s.bonus ?? [])].sort((a, b) => a - b);
         const i = tiers.findLastIndex((t) => d.amount >= t);
@@ -219,10 +222,10 @@ Alpine.data('faucet', () => ({
         store.set('address', this.address);
         try {
             this.last = await this.api('claim', { address: this.address, token: this.token });
-            this.play('claim');
-            if (this.last.bonus) setTimeout(() => this.play('claim'), 300);
+            const tier = this.last.bonus ? this.coins(this.last) : 0;
+            this.play(tier === 3 ? 'jackpot' : tier ? 'lucky' : 'claim');
             this.landing = false; requestAnimationFrame(() => { this.landing = true; });
-            this.$nextTick(() => document.getElementById('result').showModal());
+            this.$nextTick(() => { document.getElementById('result').showModal(); if (tier) this.rain(tier * 12); });
             this.refresh();
         } catch (e) {
             this.error = e.message;
@@ -232,6 +235,20 @@ Alpine.data('faucet', () => ({
             this.token = ''; // a Turnstile token is good for one check: get a fresh one
             if (this.widget != null) turnstile.reset(this.widget);
         }
+    },
+
+    // inside the dialog: a modal sits in the top layer, above anything outside it
+    rain(n) {
+        const box = Object.assign(document.createElement('div'), { className: 'coin-rain' });
+        box.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < n; i++) {
+            const img = Object.assign(new Image(), { src: COIN, alt: '' });
+            img.style.left = `${Math.random() * 96}%`;
+            img.style.animationDelay = `${Math.random() * 1.2}s`;
+            box.append(img);
+        }
+        document.getElementById('result').prepend(box);
+        setTimeout(() => box.remove(), 4000);
     },
 
     play(name) { if (!this.muted) play(name).catch((e) => console.warn('[ergodrop] sound', e)); },

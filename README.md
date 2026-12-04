@@ -65,7 +65,7 @@ not serve the CSS).
 
 ## Bonus drops
 
-Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get 0.05 ERG, 1.5% get 0.1, 0.5% get 0.5 (the jackpot), the rest `DROP_AMOUNT`. Recent drops show 1 to 3 trophies by tier. The server rolls the dice; a bonus that today's or this hour's budget cannot hold becomes a normal drop. Unset, every drop is `DROP_AMOUNT`.
+Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get 0.05 ERG, 1.5% get 0.1, 0.5% get 0.5 (the jackpot), the rest `DROP_AMOUNT`. Recent drops show 1 to 3 coins by tier. The server rolls the dice; a bonus that today's or this hour's budget cannot hold becomes a normal drop. Unset, every drop is `DROP_AMOUNT`.
 
 ## Commands
 
