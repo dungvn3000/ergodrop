@@ -87,7 +87,15 @@ final class Drop
                 ->execute([$now, $address, self::ipKey($ip), $amount, self::PENDING]);
             $id = (int) $this->db->lastInsertId();
             try {
-                $tx = ($this->send)($address, $amount);
+                try {
+                    $tx = ($this->send)($address, $amount);
+                } catch (\Ergo\WalletError $e) {
+                    // a bonus the wallet cannot cover: nothing was sent, pay a normal drop instead
+                    if ($amount === $this->amount || $e->reason !== \Ergo\WalletError::INSUFFICIENT_INPUTS) throw $e;
+                    $amount = $this->amount;
+                    $this->db->prepare('UPDATE claims SET amount = ? WHERE rowid = ?')->execute([$amount, $id]);
+                    $tx = ($this->send)($address, $amount);
+                }
             } catch (\Ergo\WalletError $e) {
                 // nothing was sent: forget the claim so the user may try again
                 if ($e->reason === \Ergo\WalletError::INSUFFICIENT_INPUTS) {

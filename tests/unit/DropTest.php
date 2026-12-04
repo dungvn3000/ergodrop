@@ -176,6 +176,21 @@ final class DropTest extends CIUnitTestCase
         $this->refused(fn () => $d->claim('9addr3', '3.3.3.3', $late), "Today's drops are all gone"); // the budget still holds for claims
     }
 
+    public function testBonusTheWalletCannotCoverPaysANormalDrop(): void
+    {
+        $d = new Drop(new PDO('sqlite::memory:'), 10_000_000, self::DAY, self::ERG, function (string $to, int $nano) {
+            if ($nano > 300_000_000) throw new \Ergo\WalletError('not enough', \Ergo\WalletError::INSUFFICIENT_INPUTS); // 0.3 ERG left
+            $this->sent[] = [$to, $nano];
+            return str_repeat('a', 64);
+        }, null, Drop::parseBonus('0.5:1'), fn () => 0);
+        $r = $d->claim('9addr1', '1.1.1.1', self::NOW);
+        $this->assertSame(10_000_000, $r['amount']);
+        $this->assertFalse($r['bonus']);
+        $this->assertNull($r['chance']);
+        $this->assertSame([['9addr1', 10_000_000]], $this->sent);
+        $this->assertSame(10_000_000, $d->recent()[0]['amount']); // recorded as what was paid
+    }
+
     public function testParseBonus(): void
     {
         $this->assertSame([[50_000_000, 900], [500_000_000, 100]], Drop::parseBonus(' 0.05:9 , 0.5:1 '));
