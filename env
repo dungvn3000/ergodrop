@@ -84,6 +84,20 @@
 # THROTTLE_CLAIM_PER_MIN = 5
 
 #--------------------------------------------------------------------
+# ERGODROP OPERATOR MAIL (cron: */10 * * * * www-data php /path/spark ergodrop:watch)
+#--------------------------------------------------------------------
+# NOTIFY_EMAIL = you@example.com
+# DROP_LOW_BALANCE = 1                     # ERG: mail when the wallet is under this (default DROP_DAILY_LIMIT), every 6h while it lasts
+# NOTIFY_OUTBOX = /tmp/ergodrop-outbox.txt # write mails to a file instead of sending (development)
+# email.protocol = smtp
+# email.SMTPHost = smtp.gmail.com
+# email.SMTPPort = 587
+# email.SMTPCrypto = tls
+# email.SMTPUser = you@example.com
+# email.SMTPPass = <app password>
+# email.fromEmail = you@example.com
+# email.fromName = ErgoDrop
+#--------------------------------------------------------------------
 # HTTPS (forced automatically when CI_ENVIRONMENT = production; set explicitly only to override)
 #--------------------------------------------------------------------
 
