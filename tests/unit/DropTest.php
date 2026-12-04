@@ -103,6 +103,29 @@ final class DropTest extends CIUnitTestCase
         $this->assertSame(['count' => 0, 'total' => 0], $d->totals());
     }
 
+    public function testUnknownSendOutcomeKeepsTheCooldown(): void
+    {
+        $d = $this->drop(send: fn () => throw new \RuntimeException('node timeout')); // the tx may have gone out
+        try { $d->claim('9a', '1.1.1.1', self::NOW); $this->fail('expected the error'); } catch (\RuntimeException) {}
+        $this->refused(fn () => $d->claim('9a', '2.2.2.2', self::NOW + 60), 'Already claimed'); // not paid twice
+        $this->assertSame(10_000_000, $d->givenToday(self::NOW)); // counts for the budget
+        $this->assertSame(['count' => 0, 'total' => 0], $d->totals()); // but is not shown as paid
+        $this->assertSame([], $d->recent());
+    }
+
+    public function testDailyAndWallets(): void
+    {
+        $d = $this->drop();
+        $d->claim('9a', '1.1.1.1', self::NOW - self::DAY);
+        $d->claim('9a', '1.1.1.1', self::NOW);
+        $d->claim('9b', '1.1.1.2', self::NOW);
+        $days = $d->daily(3, self::NOW);
+        $this->assertSame([0, 1, 2], array_column($days, 'count'));
+        $this->assertSame(gmdate('Y-m-d', self::NOW), $days[2]['day']);
+        $this->assertSame(20_000_000, $days[2]['amount']);
+        $this->assertSame(2, $d->wallets());
+    }
+
     public function testDuration(): void
     {
         $this->assertSame('5m', Drop::duration(300));

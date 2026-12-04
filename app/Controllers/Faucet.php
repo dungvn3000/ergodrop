@@ -26,6 +26,18 @@ class Faucet extends BaseController
         return view('about', ['address' => Drop::address(), 'network' => Drop::network()]);
     }
 
+    public function ecosystem(): string
+    {
+        return view('ecosystem');
+    }
+
+    public function stats(): string
+    {
+        $drop = Drop::fromEnv();
+        return view('stats', ['totals' => $drop->totals(), 'wallets' => $drop->wallets(), 'daily' => $drop->daily(30),
+            'givenToday' => $drop->givenToday(), 'dailyLimit' => $drop->dailyLimit]);
+    }
+
     public function state(): ResponseInterface
     {
         return $this->api(fn () => cache()->remember('ergodrop_state', 15, function () {
@@ -69,7 +81,7 @@ class Faucet extends BaseController
 
     public function sitemap(): ResponseInterface
     {
-        $pages = ['' => 'faucet', 'about' => 'about']; // path => view, lastmod = when the view last changed
+        $pages = ['' => 'faucet', 'about' => 'about', 'ecosystem' => 'ecosystem', 'stats' => 'stats']; // path => view, lastmod = when the view last changed
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
         foreach ($pages as $path => $view) {
             $xml .= '  <url><loc>' . esc(site_url($path)) . '</loc><lastmod>' . date('Y-m-d', filemtime(APPPATH . "Views/$view.php")) . "</lastmod></url>\n";

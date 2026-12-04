@@ -15,6 +15,7 @@ use RuntimeException;
 final class Drop
 {
     public const FEE = 1_100_000;
+    public const PENDING = 'pending'; // tx of a claim being paid, or whose payment failed with an unknown outcome
 
     /** @param Closure(string $to, int $nano): string $send pays and returns the tx id */
     public function __construct(
@@ -64,14 +65,22 @@ final class Drop
             if ($given > $this->budgetSoFar($now)) {
                 throw new PublicError(sprintf("This hour's drops are gone: more at %s UTC", gmdate('H:00', intdiv($now, 3600) * 3600 + 3600)));
             }
+            // recorded before paying: a send that fails after the tx went out (timeout, crash) or a failed update
+            // still counts for the cooldown and the budget, so a retry cannot be paid twice
+            $this->db->prepare('INSERT INTO claims (at, address, ip, amount, tx) VALUES (?, ?, ?, ?, ?)')
+                ->execute([$now, $address, self::ipKey($ip), $this->amount, self::PENDING]);
+            $id = (int) $this->db->lastInsertId();
             try {
                 $tx = ($this->send)($address, $this->amount);
             } catch (\Ergo\WalletError $e) {
-                if ($e->reason === \Ergo\WalletError::INSUFFICIENT_INPUTS) throw new PublicError('The faucet is empty right now, please come back later');
-                throw $e;
+                // nothing was sent: forget the claim so the user may try again
+                if ($e->reason === \Ergo\WalletError::INSUFFICIENT_INPUTS) {
+                    $this->db->prepare('DELETE FROM claims WHERE rowid = ?')->execute([$id]);
+                    throw new PublicError('The faucet is empty right now, please come back later');
+                }
+                throw $e; // outcome unknown: the row stays pending (check the explorer, see the log)
             }
-            $this->db->prepare('INSERT INTO claims (at, address, ip, amount, tx) VALUES (?, ?, ?, ?, ?)')
-                ->execute([$now, $address, self::ipKey($ip), $this->amount, $tx]);
+            $this->db->prepare('UPDATE claims SET tx = ? WHERE rowid = ?')->execute([$tx, $id]);
             return ['txId' => $tx, 'amount' => $this->amount, 'next' => $now + $this->cooldown];
         } finally {
             if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
@@ -98,7 +107,7 @@ final class Drop
         return max($this->amount, intdiv($this->dailyLimit * ($hour + 1), 24));
     }
 
-    /** nanoERG paid since 00:00 UTC. */
+    /** nanoERG paid since 00:00 UTC (pending claims included). */
     public function givenToday(?int $now = null): int
     {
         $q = $this->db->prepare('SELECT COALESCE(SUM(amount), 0) FROM claims WHERE at >= ?');
@@ -106,19 +115,39 @@ final class Drop
         return (int) $q->fetchColumn();
     }
 
-    /** The newest claims, public fields only (no IP). */
+    /** The newest paid claims, public fields only (no IP). */
     public function recent(int $n = 10): array
     {
-        $q = $this->db->prepare('SELECT at, address, amount, tx FROM claims ORDER BY at DESC, rowid DESC LIMIT ?');
+        $q = $this->db->prepare("SELECT at, address, amount, tx FROM claims WHERE tx != '" . self::PENDING . "' ORDER BY at DESC, rowid DESC LIMIT ?");
         $q->execute([$n]);
         return array_map(fn ($r) => ['at' => (int) $r['at'], 'address' => $r['address'], 'amount' => (int) $r['amount'], 'tx' => $r['tx']], $q->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    /** ['count', 'total' nanoERG] of every claim. */
+    /** ['count', 'total' nanoERG] of every paid claim. */
     public function totals(): array
     {
-        $r = $this->db->query('SELECT COUNT(*) c, COALESCE(SUM(amount), 0) t FROM claims')->fetch(PDO::FETCH_ASSOC);
+        $r = $this->db->query("SELECT COUNT(*) c, COALESCE(SUM(amount), 0) t FROM claims WHERE tx != '" . self::PENDING . "'")->fetch(PDO::FETCH_ASSOC);
         return ['count' => (int) $r['c'], 'total' => (int) $r['t']];
+    }
+
+    /** Distinct wallets ever paid. */
+    public function wallets(): int
+    {
+        return (int) $this->db->query("SELECT COUNT(DISTINCT address) FROM claims WHERE tx != '" . self::PENDING . "'")->fetchColumn();
+    }
+
+    /** Paid claims per UTC day for the last $days days, oldest first, days without claims included: [['day', 'count', 'amount']]. */
+    public function daily(int $days = 30, ?int $now = null): array
+    {
+        $today = intdiv($now ?? time(), 86400);
+        $q = $this->db->prepare("SELECT at / 86400 d, COUNT(*) c, SUM(amount) a FROM claims WHERE at >= ? AND tx != '" . self::PENDING . "' GROUP BY d");
+        $q->execute([($today - $days + 1) * 86400]);
+        $rows = array_column($q->fetchAll(PDO::FETCH_ASSOC), null, 'd');
+        $out = [];
+        for ($d = $today - $days + 1; $d <= $today; $d++) {
+            $out[] = ['day' => gmdate('Y-m-d', $d * 86400), 'count' => (int) ($rows[$d]['c'] ?? 0), 'amount' => (int) ($rows[$d]['a'] ?? 0)];
+        }
+        return $out;
     }
 
     /** The IP a cooldown applies to: IPv4 as is, IPv6 by its /64 (one home or phone gets a whole /64 to rotate in). */

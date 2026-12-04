@@ -30,6 +30,7 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <ul class="space-y-2">
             <li><a class="link font-bold" href="https://ergoflip.app" target="_blank" rel="noopener">ErgoFlip</a>: a provably fair coin flip on Ergo. Both stakes go into one smart-contract box and the winner takes all.</li>
             <li><a class="link font-bold" href="https://learnmeanergo.com" target="_blank" rel="noopener">Learn Me An Ergo</a>: Ergo explained for everyone, from boxes and eUTXO to ErgoScript and Autolykos, illustrated with live mainnet data. In English and Vietnamese.</li>
+            <li><a class="link font-bold" href="https://github.com/dungvn3000/ergo_php" target="_blank" rel="noopener">ergo_php</a>: an Ergo wallet library for PHP apps, built on Fleet SDK. ErgoDrop and ErgoFlip send their transactions with it.</li>
         </ul>
         <p class="opacity-80">New to Ergo? Grab a drop, then learn what you can do with it.</p>
     </section>
