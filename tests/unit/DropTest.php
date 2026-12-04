@@ -164,16 +164,12 @@ final class DropTest extends CIUnitTestCase
         }
     }
 
-    public function testBonusIsPaidOnTopOfTheBudget(): void
+    public function testBonusFallsBackWhenTheBudgetCannotHoldIt(): void
     {
-        $late = self::NOW + 11 * 3600; // 23:00 UTC: the whole day's budget is open
-        $d = $this->lucky(950, 20_000_000); // a 0.5 ERG jackpot, 0.02 ERG a day
-        $r = $d->claim('9addr1', '1.1.1.1', $late);
-        $this->assertSame(500_000_000, $r['amount']);
-        $this->assertSame(500_000_000, end($this->sent)[1]);
-        $this->assertSame(10_000_000, $d->givenToday($late)); // only the normal amount counts
-        $d->claim('9addr2', '2.2.2.2', $late);
-        $this->refused(fn () => $d->claim('9addr3', '3.3.3.3', $late), "Today's drops are all gone"); // the budget still holds for claims
+        $r = $this->lucky(950, (int) (0.2 * self::ERG))->claim('9addr1', '1.2.3.4', self::NOW); // 0.5 ERG jackpot > 0.2 ERG a day
+        $this->assertSame(10_000_000, $r['amount']);
+        $this->assertFalse($r['bonus']);
+        $this->assertSame(10_000_000, end($this->sent)[1]);
     }
 
     public function testBonusTheWalletCannotCoverPaysANormalDrop(): void

@@ -18,7 +18,7 @@ Live at **https://ergodrop.org**.
   `/64`, since one home or phone gets a whole /64 to rotate in.
 - **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day) that opens hour by hour: 1/24 more each UTC hour, unused
   hours carry on. A farm cannot empty the day in its first minutes; once the day is spent, "come back tomorrow".
-  Each claim counts `DROP_AMOUNT` against it; lucky drop bonuses are paid on top.
+  Lucky drops count against it like any drop.
 - **Wallet addresses only** (P2PK). Contract addresses and the faucet's own address are refused.
 - **Cloudflare Turnstile** on every claim, checked on the server (`siteverify`): each token is valid once, and must
   be solved on this site (hostname of `app.baseURL`) for the `claim` action.
@@ -90,8 +90,8 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
 (the jackpot), the rest `DROP_AMOUNT`. Unset, every drop is `DROP_AMOUNT`.
 
 - The server rolls `random_int` at claim time: nothing the visitor sends changes the odds.
-- Bonuses are paid on top of the daily budget: each claim counts only `DROP_AMOUNT` against it, so the cooldown and
-  the claim count stay the limits. Expect to spend more than `DROP_DAILY_LIMIT` (about 1.7x with the odds above).
+- A bonus counts against the daily budget like any drop. If today's or this hour's budget cannot hold it, the claim
+  is paid as a normal drop.
 - If the wallet cannot cover a bonus, the claim is paid as a normal drop.
 - Every tier must be bigger than `DROP_AMOUNT` and the chances may not add up to more than 100%, or the app refuses
   to serve (the error is in the log).
@@ -100,8 +100,8 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
 
 ## Commands
 
-- `php spark ergodrop:info`: drop wallet address, balance, how many claims it can still pay, today's paid total and
-  budget used, all-time numbers.
+- `php spark ergodrop:info`: drop wallet address, balance, how many claims it can still pay, today's total and
+  all-time numbers.
 - `php spark ergodrop:send <address> <ERG>` (or `--keep <ERG>`): move ERG out of the faucet wallet. Shows what it
   will do and asks first; `--dry-run` signs without sending.
 - `php spark ergodrop:split [--size <ERG>] [--max-boxes 20] [--if-below <n>] [--dry-run]`: split the wallet into

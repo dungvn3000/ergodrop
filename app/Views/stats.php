@@ -3,6 +3,8 @@
  * @var array $totals ['count', 'total' nanoERG] paid claims
  * @var int   $wallets distinct wallets paid
  * @var array $daily [['day', 'count', 'amount']] last 30 days, oldest first
+ * @var int   $givenToday nanoERG
+ * @var int   $dailyLimit nanoERG
  */
 use Ergo\Wallet;
 
@@ -12,7 +14,7 @@ $tiles = [
     'DROPS SO FAR'   => number_format($totals['count']),
     'ERG GIVEN AWAY' => Wallet::fromNano($totals['total']),
     'WALLETS HELPED' => number_format($wallets),
-    'TODAY'          => Wallet::fromNano(end($daily)['amount']) . ' ERG', // paid, bonuses included (not the budget used)
+    'TODAY'          => Wallet::fromNano($givenToday) . ' / ' . Wallet::fromNano($dailyLimit) . ' ERG',
 ];
 ?>
 <!doctype html>

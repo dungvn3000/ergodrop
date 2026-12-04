@@ -50,7 +50,8 @@ class Faucet extends BaseController
     public function stats(): string
     {
         $drop = Drop::fromEnv();
-        return view('stats', ['totals' => $drop->totals(), 'wallets' => $drop->wallets(), 'daily' => $drop->daily(30)]);
+        return view('stats', ['totals' => $drop->totals(), 'wallets' => $drop->wallets(), 'daily' => $drop->daily(30),
+            'givenToday' => $drop->givenToday(), 'dailyLimit' => $drop->dailyLimit]);
     }
 
     public function state(): ResponseInterface
