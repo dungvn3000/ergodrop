@@ -32,6 +32,7 @@ class Watch extends BaseCommand
             $file = WRITEPATH . 'notify.json';
             $state = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
             $mail = Notifier::lowBalance($balance, $threshold, $drop->amount, $address, $state, time());
+            if (! $mail) CLI::write(sprintf("Balance %s ERG (alert under %s ERG): no mail.", Wallet::fromNano((string) $balance), Wallet::fromNano((string) $threshold)));
             if ($mail && Notifier::send(...$mail)) {
                 $state['lowAt'] = time();
                 CLI::write('Mailed: ' . $mail[0]);

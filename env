@@ -84,7 +84,10 @@
 # THROTTLE_CLAIM_PER_MIN = 5
 
 #--------------------------------------------------------------------
-# ERGODROP OPERATOR MAIL (cron: */10 * * * * www-data php /path/spark ergodrop:watch)
+# ERGODROP CRON (/etc/cron.d/ergodrop, user www-data):
+#   */10 * * * *  php /path/spark ergodrop:watch               low balance mail
+#   */10 * * * *  php /path/spark ergodrop:split --if-below 5  keep boxes ready for claims
+# OPERATOR MAIL
 #--------------------------------------------------------------------
 # NOTIFY_EMAIL = you@example.com
 # DROP_LOW_BALANCE = 1                     # ERG: mail when the wallet is under this (default DROP_DAILY_LIMIT), every 6h while it lasts
