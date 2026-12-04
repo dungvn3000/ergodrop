@@ -2,6 +2,7 @@
 
 namespace App\Filters;
 
+use App\Libraries\Drop;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -21,7 +22,7 @@ class Throttle implements FilterInterface
         if ($limit <= 0) return null;
 
         $throttler = service('throttler');
-        if ($throttler->check("ergodrop-$bucket-" . md5($request->getIPAddress()), $limit, MINUTE)) return null;
+        if ($throttler->check("ergodrop-$bucket-" . md5(Drop::ipKey($request->getIPAddress())) /* IPv6 by /64, like the cooldown */, $limit, MINUTE)) return null;
 
         return service('response')->setStatusCode(429)
             ->setHeader('Retry-After', (string) max(1, $throttler->getTokenTime()))
