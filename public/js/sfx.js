@@ -48,6 +48,13 @@ export const sfx = {
         click(0, 6000, 0.01, 0.2);
         [1, 2.01, 3.03, 5.1].forEach((m, i) => tone(2200 * m, 0, 1.2 / (1 + i * 0.7), { gain: 0.16 / (1 + i) }));
     },
+    // gold for a kill: two quick bright "ting-ting" hits, the second higher
+    coin() {
+        [[0, 2600], [0.075, 3400]].forEach(([at, f]) => {
+            click(at, 7000, 0.006, 0.18);
+            [1, 2.76, 5.4].forEach((m, i) => tone(f * m, at, 0.35 / (1 + i), { gain: 0.14 / (1 + i * 1.5) }));
+        });
+    },
     // lucky drop: three coins land, each one higher
     lucky() {
         [0, 0.13, 0.26].forEach((at, n) => {

@@ -227,7 +227,7 @@ Alpine.data('faucet', () => ({
         try {
             this.last = await this.api('claim', { address: this.address, token: this.token });
             const tier = this.last.bonus ? this.coins(this.last) : 0;
-            this.play(tier === 3 ? 'jackpot' : tier ? 'lucky' : 'claim');
+            this.play(tier === 3 ? 'jackpot' : tier ? 'lucky' : 'coin');
             this.landing = false; requestAnimationFrame(() => { this.landing = true; });
             this.$nextTick(() => { document.getElementById('result').showModal(); if (tier) this.rain(tier * 12); });
             this.refresh();
@@ -256,7 +256,7 @@ Alpine.data('faucet', () => ({
     },
 
     play(name) { if (!this.muted) play(name).catch((e) => console.warn('[ergodrop] sound', e)); },
-    toggleMute() { this.muted = !this.muted; store.set('muted', this.muted); if (!this.muted) { unlock(); this.play('claim'); } },
+    toggleMute() { this.muted = !this.muted; store.set('muted', this.muted); if (!this.muted) { unlock(); this.play('coin'); } },
     erg(n) { return n == null ? '…' : (Number(n) / 1e9).toLocaleString('en', { maximumFractionDigits: 9 }); },
     hours(sec) { if (sec == null) return '…'; const h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`; },
     ago(t) { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`; },
