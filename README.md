@@ -14,14 +14,15 @@ Live at **https://ergodrop.org**.
 
 ## Rules
 
-- **One claim per address and per IP** within the cooldown (`DROP_COOLDOWN_HOURS`, 24 by default). IPv6 counts per
-  `/64`, since one home or phone gets a whole /64 to rotate in.
+- **One claim per address and per network** within the cooldown (`DROP_COOLDOWN_HOURS`, 24 by default): IPv4 counts
+  per `/24`, so a bot cannot just hop to the next address of its block, and IPv6 per `/64`, since one home or phone
+  gets a whole /64 to rotate in. People behind the same /24 (an office, a carrier's NAT) share one claim a day.
 - **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day), all of it open from 00:00 UTC: once the day is spent,
   "come back tomorrow". Lucky drops count against it like any drop.
 - **Wallet addresses only** (P2PK). Contract addresses and the faucet's own address are refused.
 - **Cloudflare Turnstile** on every claim, checked on the server (`siteverify`): each token is valid once, and must
   be solved on this site (hostname of `app.baseURL`) for the `claim` action.
-- **Rate limit per IP** on the API (`THROTTLE_CLAIM_PER_MIN`, 5 by default).
+- **Rate limit per network** (/24, /64) on the API (`THROTTLE_CLAIM_PER_MIN`, 5 by default).
 - The check, the send and the record run under one file lock (shared with `ergodrop:split` and `ergodrop:send`), so
   two transactions can neither both pass the cooldown nor spend the same wallet box.
 - A claim is recorded before it is paid. If the wallet cannot cover it, nothing was sent: the record is dropped and
@@ -113,7 +114,7 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
 ## Tests
 
 ```bash
-composer test                     # unit tests: cooldowns, IPv6 /64, budget, lucky drops, failed sends, lock, mail (no node)
+composer test                     # unit tests: cooldowns, IPv4 /24 and IPv6 /64, budget, lucky drops, failed sends, lock, mail (no node)
 node tests/e2e-fake-node.mjs      # real app + ergo_php CLI against ergo_php's fake node (needs ../ergo_php with dev deps)
 ```
 
@@ -126,7 +127,7 @@ app/Libraries/Drop.php        faucet rules, lucky drops, SQLite store, the drop 
 app/Libraries/Turnstile.php   Cloudflare Turnstile check
 app/Libraries/Notifier.php    operator mail (low balance)
 app/Controllers/Faucet.php    the pages, /api/state, /api/claim
-app/Filters/Throttle.php      rate limit per IP (/64 for IPv6)
+app/Filters/Throttle.php      rate limit per network (/24 for IPv4, /64 for IPv6)
 app/Filters/SecureHeaders.php nosniff, X-Frame-Options, Referrer-Policy
 app/Commands/                 ergodrop:info, send, split, watch
 app/Views/faucet.php          the faucet page (Alpine.js)

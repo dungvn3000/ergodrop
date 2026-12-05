@@ -59,10 +59,16 @@ final class DropTest extends CIUnitTestCase
         $this->assertCount(3, $this->sent);
     }
 
-    public function testIpv6CountsPerSlash64(): void
+    public function testIpCountsPerNetwork(): void
     {
         $this->assertSame('2405:4802:80b9:2ff0::/64', Drop::ipKey('2405:4802:80b9:2ff0:c144:468e:9188:cb2e'));
-        $this->assertSame('1.2.3.4', Drop::ipKey('1.2.3.4'));
+        $this->assertSame('1.2.3.0/24', Drop::ipKey('1.2.3.4'));
+        $this->assertSame('1.2.3.0/24', Drop::ipKey('1.2.3.255'));
+        $this->assertSame('1.2.4.0/24', Drop::ipKey('1.2.4.1'));
+        $d = $this->drop();
+        $d->claim('9addr0', '1.2.3.4', self::NOW);
+        $this->refused(fn () => $d->claim('9addr3', '1.2.3.99', self::NOW), 'Already claimed');
+        $d->claim('9addr4', '1.2.4.4', self::NOW); // next block
         $d = $this->drop();
         $d->claim('9addr1', '2405:4802:80b9:2ff0:c144:468e:9188:cb2e', self::NOW);
         $this->refused(fn () => $d->claim('9addr2', '2405:4802:80b9:2ff0:157b:d1bf:5aa9:ea97', self::NOW), 'Already claimed');
@@ -73,9 +79,9 @@ final class DropTest extends CIUnitTestCase
         $late = self::NOW + 11 * 3600; // 23:00 UTC
         $d = $this->drop(amount: 4 * self::ERG / 10, daily: self::ERG); // 0.4 ERG each, 1 ERG a day: two drops
         $d->claim('9a', '1.1.1.1', $late);
-        $d->claim('9b', '1.1.1.2', $late);
-        $this->refused(fn () => $d->claim('9c', '1.1.1.3', $late), "Today's drops are all gone");
-        $d->claim('9c', '1.1.1.3', $late + 3600); // after 00:00 UTC
+        $d->claim('9b', '1.1.2.1', $late);
+        $this->refused(fn () => $d->claim('9c', '1.1.3.1', $late), "Today's drops are all gone");
+        $d->claim('9c', '1.1.3.1', $late + 3600); // after 00:00 UTC
         $this->assertCount(3, $this->sent);
     }
 
@@ -83,8 +89,8 @@ final class DropTest extends CIUnitTestCase
     {
         $midnight = self::NOW - 12 * 3600;
         $d = $this->drop(amount: self::ERG / 100, daily: 3 * self::ERG / 100); // 3 drops a day
-        foreach (['9a', '9b', '9c'] as $i => $a) $d->claim($a, "1.1.1.$i", $midnight + 60);
-        $this->refused(fn () => $d->claim('9d', '1.1.1.9', $midnight + 120), "Today's drops are all gone");
+        foreach (['9a', '9b', '9c'] as $i => $a) $d->claim($a, "1.1.$i.1", $midnight + 60);
+        $this->refused(fn () => $d->claim('9d', '1.1.9.1', $midnight + 120), "Today's drops are all gone");
         $this->assertCount(3, $this->sent);
     }
 
@@ -111,7 +117,7 @@ final class DropTest extends CIUnitTestCase
         $d = $this->drop();
         $d->claim('9a', '1.1.1.1', self::NOW - self::DAY);
         $d->claim('9a', '1.1.1.1', self::NOW);
-        $d->claim('9b', '1.1.1.2', self::NOW);
+        $d->claim('9b', '1.1.2.1', self::NOW);
         $days = $d->daily(3, self::NOW);
         $this->assertSame([0, 1, 2], array_column($days, 'count'));
         $this->assertSame(gmdate('Y-m-d', self::NOW), $days[2]['day']);

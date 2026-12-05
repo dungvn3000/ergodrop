@@ -190,11 +190,15 @@ final class Drop
         return $out;
     }
 
-    /** The IP a cooldown applies to: IPv4 as is, IPv6 by its /64 (one home or phone gets a whole /64 to rotate in). */
+    /**
+     * The network a cooldown applies to: IPv4 by its /24, so a bot cannot just hop to the next address of its block;
+     * IPv6 by its /64 (one home or phone gets a whole /64 to rotate in).
+     */
     public static function ipKey(string $ip): string
     {
         $bin = @inet_pton($ip);
-        if ($bin === false || strlen($bin) === 4) return $ip;
+        if ($bin === false) return $ip;
+        if (strlen($bin) === 4) return inet_ntop(substr($bin, 0, 3) . "\0") . '/24';
         return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
     }
 
