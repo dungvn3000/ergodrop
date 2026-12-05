@@ -34,6 +34,8 @@ final class Drop
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $db->exec('CREATE TABLE IF NOT EXISTS claims (at INTEGER NOT NULL, address TEXT NOT NULL, ip TEXT NOT NULL, amount INTEGER NOT NULL, tx TEXT NOT NULL)');
         $db->exec('CREATE INDEX IF NOT EXISTS claims_at ON claims (at)');
+        // IP ranges of hosting/VPN networks (php spark ergodrop:datacenters), as 16-byte keys: see ipBin()
+        $db->exec('CREATE TABLE IF NOT EXISTS datacenters (start BLOB PRIMARY KEY, end BLOB NOT NULL) WITHOUT ROWID');
     }
 
     /** The faucet of .env, paying from the drop wallet. */
@@ -75,7 +77,8 @@ final class Drop
             if ($wait = $this->waitFor($address, $ip, $now)) {
                 throw new PublicError('Already claimed: come back in ' . self::duration($wait));
             }
-            $amount = $this->pick($now);
+            // a bot runs from servers and VPNs: from there, a normal drop only, never a bonus
+            $amount = $this->datacenter($ip) ? $this->amount : $this->pick($now);
             $given = $this->givenToday($now) + $amount;
             if ($given > $this->dailyLimit) {
                 throw new PublicError("Today's drops are all gone: come back after 00:00 UTC");
@@ -135,6 +138,49 @@ final class Drop
         } finally {
             if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
         }
+    }
+
+    /** Whether $ip is in a hosting/VPN network (false until ergodrop:datacenters loaded the ranges). */
+    public function datacenter(string $ip): bool
+    {
+        if (($key = self::ipBin($ip)) === null) return false;
+        $q = $this->db->prepare('SELECT end FROM datacenters WHERE start <= ? ORDER BY start DESC LIMIT 1');
+        $q->bindValue(1, $key, PDO::PARAM_LOB);
+        $q->execute();
+        $end = $q->fetchColumn();
+        return $end !== false && strcmp($end, $key) >= 0;
+    }
+
+    /** Replaces the datacenter ranges with $ranges ([[first IP, last IP], ...]), in one transaction. Returns how many. */
+    public function loadDatacenters(iterable $ranges): int
+    {
+        $this->db->beginTransaction();
+        try {
+            $this->db->exec('DELETE FROM datacenters');
+            $q = $this->db->prepare('INSERT OR REPLACE INTO datacenters (start, end) VALUES (?, ?)');
+            $n = 0;
+            foreach ($ranges as [$from, $to]) {
+                $a = self::ipBin($from) ?? throw new RuntimeException("bad IP: $from");
+                $b = self::ipBin($to) ?? throw new RuntimeException("bad IP: $to");
+                $q->bindValue(1, $a, PDO::PARAM_LOB);
+                $q->bindValue(2, $b, PDO::PARAM_LOB);
+                $q->execute();
+                $n++;
+            }
+            $this->db->commit();
+            return $n;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /** An IP as 16 bytes that sort in address order: IPv6 as is, IPv4 mapped (::ffff:a.b.c.d); null if not an IP. */
+    private static function ipBin(string $ip): ?string
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false) return null;
+        return strlen($bin) === 4 ? str_repeat("\0", 10) . "\xff\xff" . $bin : $bin;
     }
 
     /** Seconds until $address and $ip may claim again (0 = now). */

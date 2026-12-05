@@ -77,6 +77,7 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <ul class="list-disc pl-6 space-y-2">
             <li>The server rolls the dice the moment you claim. Nothing you do changes the odds: no address, time or trick picks a bigger drop.</li>
             <li>The usual rules still apply: one claim per wallet and per connection a day, whatever it paid.</li>
+            <li>Claims from servers, data centers and VPNs get a normal drop, never a lucky one. Turn off your VPN to play.</li>
             <li>A bonus is paid only while the day's budget can still hold it. Otherwise you get a normal drop.</li>
             <li>Lucky winners get Ergo coins next to their drop in the recent drops list.</li>
         </ul>

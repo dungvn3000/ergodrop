@@ -220,4 +220,26 @@ final class DropTest extends CIUnitTestCase
             try { Drop::parseBonus($bad); $this->fail("accepted $bad"); } catch (RuntimeException) { $this->addToAssertionCount(1); }
         }
     }
+
+    public function testDatacenterIpsGetNoBonus(): void
+    {
+        $asns = \App\Commands\Datacenters::asns("ASN,Entity\n14061,\"Digitalocean\"\n16509,\"Amazon, Inc.\"\n");
+        $this->assertArrayHasKey(14061, $asns);
+        $this->assertArrayHasKey(396982, $asns); // EXTRA: Google Cloud
+        $tsv = ["1.0.0.0\t1.0.0.255\t13335\tUS\tCLOUDFLARENET", "5.6.0.0\t5.6.255.255\t14061\tUS\tDIGITALOCEAN",
+            "2a03:b0c0::\t2a03:b0c0:ffff:ffff:ffff:ffff:ffff:ffff\t14061\tUS\tDIGITALOCEAN", "bad line"];
+        $ranges = iterator_to_array(\App\Commands\Datacenters::ranges($tsv, $asns), false);
+        $this->assertSame([['5.6.0.0', '5.6.255.255'], ['2a03:b0c0::', '2a03:b0c0:ffff:ffff:ffff:ffff:ffff:ffff']], $ranges);
+
+        $d = $this->lucky(950); // a roll that wins the jackpot
+        $this->assertFalse($d->datacenter('5.6.1.2')); // nothing loaded yet
+        $this->assertSame(2, $d->loadDatacenters($ranges));
+        foreach (['5.6.0.0', '5.6.1.2', '5.6.255.255', '2a03:b0c0:1:2::5'] as $ip) $this->assertTrue($d->datacenter($ip), $ip);
+        foreach (['5.5.255.255', '5.7.0.0', '1.0.0.1', '2a03:b0c1::1', '::1', 'junk'] as $ip) $this->assertFalse($d->datacenter($ip), $ip);
+        $this->assertFalse($d->claim('9addr1', '5.6.1.2', self::NOW)['bonus']);
+        $this->assertSame(10_000_000, end($this->sent)[1]);
+        $this->assertTrue($d->claim('9addr2', '8.8.4.4', self::NOW)['bonus']); // home connection: the roll counts
+        $this->assertSame(1, $d->loadDatacenters([['9.9.9.0', '9.9.9.255']])); // a reload replaces the old ranges
+        $this->assertFalse($d->datacenter('5.6.1.2'));
+    }
 }

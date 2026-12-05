@@ -19,6 +19,8 @@ Live at **https://ergodrop.org**.
   gets a whole /64 to rotate in. People behind the same /24 (an office, a carrier's NAT) share one claim a day.
 - **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day), all of it open from 00:00 UTC: once the day is spent,
   "come back tomorrow". Lucky drops count against it like any drop.
+- **No lucky drops from servers or VPNs**: a claim from a hosting/VPN network gets a normal drop. The ranges come from
+  `php spark ergodrop:datacenters` (weekly cron) and are checked locally: no visitor IP leaves the server.
 - **Wallet addresses only** (P2PK). Contract addresses and the faucet's own address are refused.
 - **Cloudflare Turnstile** on every claim, checked on the server (`siteverify`): each token is valid once, and must
   be solved on this site (hostname of `app.baseURL`) for the `claim` action.
@@ -79,6 +81,7 @@ Cron (`/etc/cron.d/ergodrop`, user `www-data`):
 ```
 */10 * * * * www-data cd /path && php spark ergodrop:watch >> writable/logs/watch.log 2>&1
 */10 * * * * www-data cd /path && php spark ergodrop:split --if-below 5 >> writable/logs/split.log 2>&1
+17 4 * * 1   www-data cd /path && php spark ergodrop:datacenters >> writable/logs/datacenters.log 2>&1
 ```
 
 Local preview: `php spark serve` (static files need CodeIgniter's router; plain `php -S` with `public/index.php` does
@@ -108,13 +111,17 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
 - `php spark ergodrop:split [--size <ERG>] [--max-boxes 20] [--if-below <n>] [--dry-run]`: split the wallet into
   equal boxes in one transaction, so claims in a row each spend their own confirmed box. With `--if-below` it only
   acts when fewer boxes can pay a claim (for cron).
+- `php spark ergodrop:datacenters`: download the IP ranges of hosting/VPN networks (no lucky drops from there): IP to
+  network from [iptoasn.com](https://iptoasn.com) (public domain), hosting/VPN networks from
+  [bad-asn-list](https://github.com/brianhama/bad-asn-list) plus a few big clouds it misses. Until it has run once,
+  every IP counts as a home connection. If a download looks broken it keeps the old ranges (for cron, weekly).
 - `php spark ergodrop:watch`: mail `NOTIFY_EMAIL` when the wallet is under `DROP_LOW_BALANCE` (default
   `DROP_DAILY_LIMIT`), at most every 6 hours while it lasts (for cron).
 
 ## Tests
 
 ```bash
-composer test                     # unit tests: cooldowns, IPv4 /24 and IPv6 /64, budget, lucky drops, failed sends, lock, mail (no node)
+composer test                     # unit tests: cooldowns, IPv4 /24 and IPv6 /64, budget, lucky drops, datacenter IPs, failed sends, lock, mail (no node)
 node tests/e2e-fake-node.mjs      # real app + ergo_php CLI against ergo_php's fake node (needs ../ergo_php with dev deps)
 ```
 
@@ -129,7 +136,7 @@ app/Libraries/Notifier.php    operator mail (low balance)
 app/Controllers/Faucet.php    the pages, /api/state, /api/claim
 app/Filters/Throttle.php      rate limit per network (/24 for IPv4, /64 for IPv6)
 app/Filters/SecureHeaders.php nosniff, X-Frame-Options, Referrer-Policy
-app/Commands/                 ergodrop:info, send, split, watch
+app/Commands/                 ergodrop:info, send, split, watch, datacenters
 app/Views/faucet.php          the faucet page (Alpine.js)
 app/Views/                    about, stats, ecosystem
 public/js/sfx.js              sounds (coin, lucky, jackpot), synthesized with Web Audio
