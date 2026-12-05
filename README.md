@@ -16,9 +16,8 @@ Live at **https://ergodrop.org**.
 
 - **One claim per address and per IP** within the cooldown (`DROP_COOLDOWN_HOURS`, 24 by default). IPv6 counts per
   `/64`, since one home or phone gets a whole /64 to rotate in.
-- **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day) that opens hour by hour: 1/24 more each UTC hour, unused
-  hours carry on. A farm cannot empty the day in its first minutes; once the day is spent, "come back tomorrow".
-  Lucky drops count against it like any drop.
+- **A daily budget** (`DROP_DAILY_LIMIT` ERG per UTC day), all of it open from 00:00 UTC: once the day is spent,
+  "come back tomorrow". Lucky drops count against it like any drop.
 - **Wallet addresses only** (P2PK). Contract addresses and the faucet's own address are refused.
 - **Cloudflare Turnstile** on every claim, checked on the server (`siteverify`): each token is valid once, and must
   be solved on this site (hostname of `app.baseURL`) for the `claim` action.
@@ -90,12 +89,9 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
 (the jackpot), the rest `DROP_AMOUNT`. Unset, every drop is `DROP_AMOUNT`.
 
 - The server rolls `random_int` at claim time: nothing the visitor sends changes the odds.
-- A bonus counts against the daily budget like any drop. If today's or this hour's budget cannot hold it, the claim
+- A bonus counts against the daily budget like any drop. If what is left of today's budget cannot hold it, the claim
   is paid as a normal drop, and shown as one: the visitor never hears of the bonus they missed.
-- Since the budget opens hour by hour, a bonus bigger than the budget open so far cannot be paid yet: with
-  `DROP_DAILY_LIMIT = 1`, a 0.5 ERG jackpot only from about 11:00 UTC. The real odds of the big tiers are a bit lower
-  than configured; raise `DROP_DAILY_LIMIT` to bring them closer. A jackpot also uses that much of the day's budget,
-  leaving fewer drops for the hours after it.
+- A jackpot uses that much of the day's budget, leaving fewer drops for the rest of the day.
 - If the wallet cannot cover a bonus, the claim is paid as a normal drop.
 - Every tier must be bigger than `DROP_AMOUNT` and the chances may not add up to more than 100%, or the app refuses
   to serve (the error is in the log).

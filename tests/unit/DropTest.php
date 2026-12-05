@@ -70,7 +70,7 @@ final class DropTest extends CIUnitTestCase
 
     public function testDailyBudget(): void
     {
-        $late = self::NOW + 11 * 3600; // 23:00 UTC: the whole day's budget is open
+        $late = self::NOW + 11 * 3600; // 23:00 UTC
         $d = $this->drop(amount: 4 * self::ERG / 10, daily: self::ERG); // 0.4 ERG each, 1 ERG a day: two drops
         $d->claim('9a', '1.1.1.1', $late);
         $d->claim('9b', '1.1.1.2', $late);
@@ -79,20 +79,13 @@ final class DropTest extends CIUnitTestCase
         $this->assertCount(3, $this->sent);
     }
 
-    public function testBudgetOpensHourByHour(): void
+    public function testWholeBudgetOpenAtMidnight(): void
     {
         $midnight = self::NOW - 12 * 3600;
-        $d = $this->drop(amount: self::ERG / 100, daily: 24 * 3 * self::ERG / 100); // 0.01 ERG each, 3 drops per hour
+        $d = $this->drop(amount: self::ERG / 100, daily: 3 * self::ERG / 100); // 3 drops a day
         foreach (['9a', '9b', '9c'] as $i => $a) $d->claim($a, "1.1.1.$i", $midnight + 60);
-        $this->refused(fn () => $d->claim('9d', '1.1.1.9', $midnight + 120), "This hour's drops are gone: more at 01:00 UTC");
-        $d->claim('9d', '1.1.1.9', $midnight + 3600);
-        $this->assertCount(4, $this->sent);
-        // nothing claimed until 05:00: the unused hours carry on (6 hours x 3 = 18 drops open)
-        $d2 = $this->drop(amount: self::ERG / 100, daily: 24 * 3 * self::ERG / 100);
-        for ($i = 0; $i < 18; $i++) $d2->claim("9x$i", "2.2.2.$i", $midnight + 5 * 3600);
-        $this->refused(fn () => $d2->claim('9y', '3.3.3.3', $midnight + 5 * 3600), "This hour's drops are gone");
-        // a claim bigger than an hour's share still gets through, once
-        $this->assertSame(self::ERG, $this->drop(amount: self::ERG, daily: self::ERG)->budgetSoFar($midnight));
+        $this->refused(fn () => $d->claim('9d', '1.1.1.9', $midnight + 120), "Today's drops are all gone");
+        $this->assertCount(3, $this->sent);
     }
 
     public function testFailedSendRecordsNothing(): void

@@ -69,7 +69,6 @@ class Faucet extends BaseController
                 'cooldown'   => $drop->cooldown,
                 'dailyLimit' => $drop->dailyLimit,
                 'givenToday' => $drop->givenToday(),
-                'openNow'    => $drop->budgetSoFar(), // the day's budget opened by this hour
                 'totals'     => $drop->totals(),
                 'recent'     => $drop->recent(10),
             ];

@@ -48,7 +48,7 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <ul class="list-disc pl-6 space-y-2">
             <li>One drop per wallet address, and per internet connection, every day.</li>
             <li>A quick human check (Cloudflare Turnstile) keeps bots out.</li>
-            <li>The day's budget opens hour by hour, so there is something left for people who come later.</li>
+            <li>A daily budget: once it is spent, come back after 00:00 UTC.</li>
             <li>Each drop is one transaction on the Ergo blockchain: you can follow it on the explorer.</li>
             <li>Your IP is only used for the daily limit and never shown. The page lists time, address, amount and transaction only.</li>
         </ul>
@@ -77,7 +77,7 @@ $explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addres
         <ul class="list-disc pl-6 space-y-2">
             <li>The server rolls the dice the moment you claim. Nothing you do changes the odds: no address, time or trick picks a bigger drop.</li>
             <li>The usual rules still apply: one claim per wallet and per connection a day, whatever it paid.</li>
-            <li>A bonus is paid only while the day's budget, which opens hour by hour, can still hold it. Otherwise you get a normal drop.</li>
+            <li>A bonus is paid only while the day's budget can still hold it. Otherwise you get a normal drop.</li>
             <li>Lucky winners get Ergo coins next to their drop in the recent drops list.</li>
         </ul>
     </section>

@@ -80,9 +80,6 @@ final class Drop
             if ($given > $this->dailyLimit) {
                 throw new PublicError("Today's drops are all gone: come back after 00:00 UTC");
             }
-            if ($given > $this->budgetSoFar($now)) {
-                throw new PublicError(sprintf("This hour's drops are gone: more at %s UTC", gmdate('H:00', intdiv($now, 3600) * 3600 + 3600)));
-            }
             // recorded before paying: a send that fails after the tx went out (timeout, crash) or a failed update
             // still counts for the cooldown and the budget, so a retry cannot be paid twice
             $this->db->prepare('INSERT INTO claims (at, address, ip, amount, tx) VALUES (?, ?, ?, ?, ?)')
@@ -112,13 +109,13 @@ final class Drop
         });
     }
 
-    /** This claim's amount: a bonus by its chance, if today's and this hour's budget still hold it; else $amount. */
+    /** This claim's amount: a bonus by its chance, if today's budget still holds it; else $amount. */
     private function pick(int $now): int
     {
         $r = $this->roll ? ($this->roll)() : random_int(0, 9999);
         foreach ($this->bonus as [$nano, $chance]) {
             if (($r -= $chance) < 0) {
-                return $this->givenToday($now) + $nano <= min($this->dailyLimit, $this->budgetSoFar($now)) ? $nano : $this->amount;
+                return $this->givenToday($now) + $nano <= $this->dailyLimit ? $nano : $this->amount;
             }
         }
         return $this->amount;
@@ -148,16 +145,6 @@ final class Drop
         $q->execute([$address, self::ipKey($ip), $now - $this->cooldown]);
         $last = $q->fetchColumn();
         return $last ? (int) $last + $this->cooldown - $now : 0;
-    }
-
-    /**
-     * The day's budget opens hour by hour (1/24 more each UTC hour, what is left over carries on), so a farm cannot
-     * empty it in the first minutes of the day. Always at least one claim.
-     */
-    public function budgetSoFar(?int $now = null): int
-    {
-        $hour = intdiv(($now ?? time()) % 86400, 3600);
-        return max($this->amount, intdiv($this->dailyLimit * ($hour + 1), 24));
     }
 
     /** nanoERG paid since 00:00 UTC (pending claims included). */
