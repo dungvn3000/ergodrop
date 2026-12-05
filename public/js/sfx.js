@@ -69,9 +69,9 @@ export const sfx = {
         click(0.45, 6000, 0.01, 0.2);
         [1, 2.01, 3.03, 5.1].forEach((m, i) => tone(2600 * m, 0.45, 1.6 / (1 + i * 0.7), { gain: 0.14 / (1 + i) }));
     },
-    // refused: two low retro blips
+    // refused: two falling retro blips. Not lower than ~400 Hz and loud enough: phone speakers drop the low notes
     denied() {
-        tone(220, 0, 0.12, { type: 'square', gain: 0.05 });
-        tone(165, 0.14, 0.22, { type: 'square', gain: 0.05 });
+        tone(523, 0, 0.12, { type: 'square', gain: 0.12 });
+        tone(392, 0.14, 0.25, { type: 'square', gain: 0.12 });
     },
 };
