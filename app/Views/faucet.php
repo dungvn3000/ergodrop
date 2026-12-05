@@ -47,7 +47,7 @@
         </div>
     </header>
 
-    <div x-ref="alert" role="alert" class="scroll-mt-4 pixel-box alert alert-error bg-red-700 text-white text-lg" x-show="error">
+    <div x-ref="alert" role="alert" class="scroll-mt-4 pixel-box alert alert-error bg-red-700 text-white text-lg hidden" :class="{ hidden: !error }">
         <span class="flex items-center gap-2"><?= icon('alert-triangle', 'w-6 h-6') ?><span x-text="error"></span></span>
         <button class="btn btn-sm btn-ghost rounded-none text-white" @click="error = ''" aria-label="Close"><?= icon('x') ?></button>
     </div>
@@ -234,7 +234,7 @@ Alpine.data('faucet', () => ({
         } catch (e) {
             this.error = e.message;
             this.play('denied');
-            // the alert is at the top: on a phone the claim button is far below it
+            // the alert is at the top: on a phone the claim button is far below it (:class, not x-show: x-show shows it a tick too late to scroll to)
             this.$nextTick(() => this.$refs.alert.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
         } finally {
             this.busy = false;
