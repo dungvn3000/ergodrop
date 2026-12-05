@@ -256,7 +256,7 @@ Alpine.data('faucet', () => ({
     play(name) { if (!this.muted) play(name).catch((e) => console.warn('[ergodrop] sound', e)); },
     toggleMute() { this.muted = !this.muted; store.set('muted', this.muted); if (!this.muted) { unlock(); this.play('coin'); } },
     erg(n) { return n == null ? '…' : (Number(n) / 1e9).toLocaleString('en', { maximumFractionDigits: 9 }); },
-    hours(sec) { if (sec == null) return '…'; const h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`; },
+    hours(sec) { if (sec == null) return '…'; let h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); if (m === 60) { h++; m = 0; } return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`; },
     ago(t) { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`; },
     short(x) { return x ? `${x.slice(0, 6)}…${x.slice(-4)}` : ''; },
     // ergexplorer.com has no testnet host to link to: testnet uses the official explorer
