@@ -33,6 +33,7 @@ $groups = [
     ],
     'PLAY & LEARN' => [
         ['ErgoFlip', 'https://ergoflip.app', 'Provably fair coin flip in one smart-contract box.'],
+        ['ErgoFishing', 'https://ergofishing.com', 'Pixel fishing game: commit-reveal catches paid by the contract.'],
         ['Learn Me An Ergo', 'https://learnmeanergo.com', 'Ergo explained with live mainnet data, in English and Vietnamese.'],
         ['Sigmaverse', 'https://sigmaverse.io', 'The big directory of Ergo dApps: find more here.'],
         ['ergoplatform.org', 'https://ergoplatform.org', 'The official site: docs, news and where to get ERG.'],
