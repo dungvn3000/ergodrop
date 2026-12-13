@@ -11,7 +11,7 @@ usort($tiers, fn ($a, $b) => $a[0] <=> $b[0]);
 $n = count($tiers);
 // as on the home page: tiers spread over 1-3 coins, smallest to biggest, the jackpot always 3
 $coins = fn (int $i) => $n === 1 ? 3 : 1 + (int) round(2 * $i / ($n - 1));
-$explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergexplorer.com/addresses/$address";
+$explorer = $network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergoscan.me/address/$address";
 ?>
 <!doctype html>
 <html lang="en" data-theme="retro">

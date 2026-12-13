@@ -46,7 +46,7 @@ final class Notifier
         }
         if (isset($state['lowAt']) && $now - $state['lowAt'] < self::REPEAT) return null;
         $claims = intdiv(max(0, $balance - Drop::FEE), $perClaim + Drop::FEE);
-        $explorer = Drop::network() === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergexplorer.com/addresses/$address";
+        $explorer = Drop::network() === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergoscan.me/address/$address";
         return [
             sprintf('ErgoDrop: faucet low (%s ERG, %d claims left)', Wallet::fromNano((string) $balance), $claims),
             sprintf("The faucet wallet is under %s ERG.\nBalance: %s ERG, enough for %d more claims.\n\nFund it: %s\n%s\n",

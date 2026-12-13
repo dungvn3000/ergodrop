@@ -111,7 +111,7 @@
                             <!-- shortcut: "lucky" = more than today's DROP_AMOUNT; lowering DROP_AMOUNT would mark older drops too -->
                             <td class="whitespace-nowrap"><span x-text="erg(d.amount)"></span>
                                 <span x-show="coins(d)" class="align-middle" :title="coins(d) === 3 ? 'Jackpot!' : 'Lucky drop!'" role="img" :aria-label="coins(d) === 3 ? 'Jackpot' : 'Lucky drop'"><template x-for="i in coins(d)" :key="i"><img src="<?= base_url('img/coin-head.png') ?>" alt="" class="inline-block w-5 h-5"></template></span></td>
-                            <td><a class="link" target="_blank" rel="noopener" x-effect="$el.href = explorer('transactions', d.tx)" x-text="short(d.tx)"></a></td>
+                            <td><a class="link" target="_blank" rel="noopener" x-effect="$el.href = explorer(d.tx)" x-text="short(d.tx)"></a></td>
                         </tr>
                     </template>
                 </tbody>
@@ -121,7 +121,7 @@
         <div>
             <p class="font-mono text-lg break-all select-all border-4 border-base-content bg-base-200 p-3 mt-1"><?= esc($address) ?></p>
         </div>
-        <p class="text-lg mt-2"><a class="link" href="<?= esc($network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergexplorer.com/addresses/$address", 'attr') ?>" target="_blank" rel="noopener">See it on the explorer</a> · thank you!</p>
+        <p class="text-lg mt-2"><a class="link" href="<?= esc($network === 'testnet' ? "https://testnet.ergoplatform.com/en/addresses/$address" : "https://ergoscan.me/address/$address", 'attr') ?>" target="_blank" rel="noopener">See it on the explorer</a> · thank you!</p>
     </section>
 
     <!-- a successful claim -->
@@ -133,7 +133,7 @@
             <p class="font-pixel text-xs text-warning" x-show="last?.chance" x-text="last?.chance && `Only 1 in ${Math.round(10000 / last.chance)} drops is this big!`"></p>
             <p class="text-2xl font-bold" x-text="last && `+${erg(last.amount)} ERG`"></p>
             <p>On its way to your wallet: it shows up within a block or two (about 2 minutes).</p>
-            <p x-show="last"><a class="link" target="_blank" rel="noopener" x-effect="last && ($el.href = explorer('transactions', last.txId))">View the transaction</a></p>
+            <p x-show="last"><a class="link" target="_blank" rel="noopener" x-effect="last && ($el.href = explorer(last.txId))">View the transaction</a></p>
             <p class="opacity-70" x-show="last">Next drop for this wallet in <span x-text="last && hours(last.next - Math.floor(Date.now() / 1000))"></span>.</p>
             <div class="modal-action justify-center"><form method="dialog"><button class="pixel-btn btn">NICE!</button></form></div>
         </div>
@@ -259,8 +259,8 @@ Alpine.data('faucet', () => ({
     hours(sec) { if (sec == null) return '…'; let h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); if (m === 60) { h++; m = 0; } return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`; },
     ago(t) { const s = Math.max(0, Math.floor(Date.now() / 1000) - t); return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`; },
     short(x) { return x ? `${x.slice(0, 6)}…${x.slice(-4)}` : ''; },
-    // ergexplorer.com has no testnet host to link to: testnet uses the official explorer
-    explorer(kind, id) { return NETWORK === 'testnet' ? `https://testnet.ergoplatform.com/en/${kind}/${id}` : `https://ergexplorer.com/${kind}/${id}`; },
+    // ergoscan.me has no testnet host to link to: testnet uses the official explorer
+    explorer(tx) { return NETWORK === 'testnet' ? `https://testnet.ergoplatform.com/en/transactions/${tx}` : `https://ergoscan.me/tx/${tx}`; },
 }));
 Alpine.start();
 </script>
