@@ -63,6 +63,9 @@ Vagrantfile
 /writable/debugbar/*
 !/writable/debugbar/index.html
 
+# alert state of the watch cron (last mail sent)
+/writable/notify.json
+
 php_errors.log
 
 #-------------------------
