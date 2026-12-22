@@ -112,6 +112,20 @@ final class Drop
         });
     }
 
+    /** Claims recorded but not known to be paid, oldest first. Call it inside locked(): a claim being paid right now is pending too. */
+    public function pending(): array
+    {
+        return $this->db->query("SELECT rowid AS id, at, address, amount FROM claims WHERE tx = '" . self::PENDING . "' ORDER BY at, rowid")->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** Pays a row of pending(), inside the same locked(). Its time stays, so the cooldown does not start over. Returns the tx id. */
+    public function payPending(array $claim): string
+    {
+        $tx = ($this->send)($claim['address'], (int) $claim['amount']);
+        $this->db->prepare('UPDATE claims SET tx = ? WHERE rowid = ?')->execute([$tx, $claim['id']]);
+        return $tx;
+    }
+
     /** This claim's amount: a bonus by its chance, if today's budget still holds it; else $amount. */
     private function pick(int $now): int
     {

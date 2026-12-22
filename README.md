@@ -108,6 +108,8 @@ Set `DROP_BONUS = '0.05:8, 0.1:1.5, 0.5:0.5'` (ERG:percent) and 8% of claims get
   all-time numbers.
 - `php spark ergodrop:send <address> <ERG>` (or `--keep <ERG>`): move ERG out of the faucet wallet. Shows what it
   will do and asks first; `--dry-run` signs without sending.
+- `php spark ergodrop:pay-pending`: pay the claims whose payment failed. Lists them and asks first: check on the
+  explorer that none of them went out, or it is paid twice.
 - `php spark ergodrop:split [--size <ERG>] [--max-boxes 20] [--if-below <n>] [--dry-run]`: split the wallet into
   equal boxes in one transaction, so claims in a row each spend their own confirmed box. With `--if-below` it only
   acts when fewer boxes can pay a claim (for cron).
@@ -136,7 +138,7 @@ app/Libraries/Notifier.php    operator mail (low balance)
 app/Controllers/Faucet.php    the pages, /api/state, /api/claim
 app/Filters/Throttle.php      rate limit per network (/24 for IPv4, /64 for IPv6)
 app/Filters/SecureHeaders.php nosniff, X-Frame-Options, Referrer-Policy
-app/Commands/                 ergodrop:info, send, split, watch, datacenters
+app/Commands/                 ergodrop:info, send, pay-pending, split, watch, datacenters
 app/Views/faucet.php          the faucet page (Alpine.js)
 app/Views/                    about, stats, ecosystem
 public/js/sfx.js              sounds (coin, lucky, jackpot), synthesized with Web Audio

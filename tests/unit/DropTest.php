@@ -112,6 +112,27 @@ final class DropTest extends CIUnitTestCase
         $this->assertSame([], $d->recent());
     }
 
+    public function testPayPending(): void
+    {
+        $down = true;
+        $d = $this->drop(send: function (string $to, int $nano) use (&$down) {
+            if ($down) throw new \RuntimeException('node 400');
+            $this->sent[] = [$to, $nano];
+            return str_repeat('b', 64);
+        });
+        foreach (['9a' => '1.1.1.1', '9b' => '1.1.2.1'] as $a => $ip) {
+            try { $d->claim($a, $ip, self::NOW); $this->fail('expected the error'); } catch (\RuntimeException) {}
+        }
+        try { $d->payPending($d->pending()[0]); $this->fail('expected the error'); } catch (\RuntimeException) {}
+        $this->assertCount(2, $d->pending()); // a failed payment stays pending
+        $down = false;
+        foreach ($d->pending() as $c) $d->payPending($c);
+        $this->assertSame([['9a', 10_000_000], ['9b', 10_000_000]], $this->sent);
+        $this->assertSame([], $d->pending());
+        $this->assertSame(['count' => 2, 'total' => 20_000_000], $d->totals());
+        $this->assertSame(self::DAY - 60, $d->waitFor('9a', '9.9.9.9', self::NOW + 60)); // the cooldown runs from the claim
+    }
+
     public function testDailyAndWallets(): void
     {
         $d = $this->drop();
